@@ -421,4 +421,151 @@ The original offset remains unchanged because all three source bits are zero.
 This is precisely why we chose 128 instead of 32 in our original example. The value 128 sets a bit in the 
 source field, whereas 32 sets a bit in the destination field.
 
+3. Step 2: Extract the source field
+The expression from the previous post is:
+y = (x >> 7) & 7;
+
+There are two separate operations here.
+3.1 Shift x right by 7 bits
+x      = 0b0010000000;  // 128
+x >> 7 = 0b0000000001;  // 1
+The bit originally located at position 7 is now located at position 0.
+128 >> 7=1
+
+3.2 Apply the bitmask & 7
+Why do we use 7?
+Because we want to extract exactly three bits.
+2^3-1=7
+
+The binary representation of 7 is 111.
+  0000000001    x >> 7
+& 0000000111    mask
+------------
+  0000000001    result = 1
+
+The bitmask preserves bits 0–2 and clears all other bits.
+
+Therefore:
+y = (128 >> 7) & 7;
+// y = 1
+
+At this point, we have successfully extracted the three source bits from the original offset.
+4. Step 3: Move the extracted bits to the destination field
+The destination field starts at bit 4. Therefore, we shift y left by four bits.
+y      = 0b0000000001;  // 1
+y << 4 = 0b0000010000;  // 16
+  
+9    8    7    6    5    4     3   2   1    0
+512  236  218  64   32   16    8   4   2    1  
+0    0    0    0    0    0     0   0   0    1
+0    0    0    0    0    1     0   0   0    0  left shift by 4  
+                         bit 4 = 16
+
+The bit originally extracted from position 7 is now positioned at bit 4.
+1 << 4=1 x 2^4=16
+
+5. Step 4: XOR with the original offset
+Now we perform an XOR operation between the original offset and the shifted value.
+
+Remember the XOR truth table:
+A  B   A XOR B
+0  0   0
+0  1   1
+1  0   1
+1  1   0
+
+Our operation is:
+x'=128 XOR 16
+9    8    7    6    5    4     3   2   1    0
+512  236  218  64   32   16    8   4   2    1  
+0    0    1    0    0    0     0   0   0    0       128
+0    0    0    0    0    1     0   0   0    0        16
+0    0    1    0    0    1     0   0   0    0  XOR  144  
+
+The resulting binary representation has both bit 7 and bit 4 set to 1.
+x'=2^7+2^4
+x'=128+16=144
+
+Notice that the original source bit at position 7 is not removed. We only modify the destination field 
+through the XOR operation.
+  
+6. Complete C++ example
+The following is a simplified implementation of the same swizzle operation.
+#include <iostream>
+#include <bitset>
+
+int main()
+{
+    unsigned int x = 128;
+
+    // Extract source bits 7-9
+    unsigned int y = (x >> 7) & 0b111;
+
+    // Move source bits to destination bits 4-6
+    unsigned int z = y << 4;
+
+    // XOR with the original offset
+    unsigned int result = x ^ z;
+
+    std::cout << "x      = "
+              << std::bitset<10>(x) << '\n';
+
+    std::cout << "y      = "
+              << std::bitset<10>(y) << '\n';
+
+    std::cout << "z      = "
+              << std::bitset<10>(z) << '\n';
+
+    std::cout << "result = "
+              << std::bitset<10>(result) << '\n';
+
+    std::cout << "Swizzled offset = "
+              << result << '\n';
+
+    return 0;
+}
+
+
+Expected output:
+x      = 0010000000
+y      = 0000000001
+z      = 0000010000
+result = 0010010000
+Swizzled offset = 144
+
+8. A simpler way to implement the same swizzle
+Instead of extracting the source bits and then shifting them left, we can directly mask the source bits and shift 
+them right by three positions.
+unsigned int source_mask = 0b111 << 7;
+unsigned int result = x ^ ((x & source_mask) >> 3);
+
+This is closer to how CuTe implements the swizzle operation.
+Both implementations are equivalent:
+// Method 1
+result = x ^ (((x >> 7) & 7) << 4);
+
+// Method 2
+result = x ^ ((x & (7 << 7)) >> 3);
+
+
+9. Why is this important in CuTe?
+In the context of your Hopper GEMM tutorial, swizzling changes the physical shared-memory layout without 
+changing the logical coordinates of the matrix elements. An appropriately selected swizzle can help reduce 
+shared-memory bank conflicts.
+
+For this hypothetical example:
+Property	Value
+Original linear offset	128
+Swizzled linear offset	144
+Source field before swizzling	001
+Source field after swizzling	001
+Destination field before swizzling	000
+Destination field after swizzling	001
+
+We are treating x as an element offset for illustration. In an actual CuTe layout, the offset units depend on 
+the layout and how it is constructed.
+
+The most important concept to remember is that Swizzle<3,4,3> XORs bits 7–9 into bits 4–6 while preserving all 
+the other bits of the original offset.
+
 </pre>
