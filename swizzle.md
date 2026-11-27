@@ -90,7 +90,7 @@ Although Layout_MN_SW128_Atom<TA> also contains the number 128, these two number
 - SW128 refers to the 128-byte swizzling mode.
 - x = 128 is an original linear offset that we selected as an example to demonstrate the bitwise XOR operation.
 1). Where does SW128 come from?
-In the Hopper tutorial wgmma_sm90.cu, you have:
+In the Hopper tutorial wgmma_sm90.cu, we have:
 auto sA = tile_to_shape(
     GMMA::Layout_MN_SW128_Atom<TA>{},
     make_shape(bM, bK, bP)
@@ -549,7 +549,7 @@ result = x ^ ((x & (7 << 7)) >> 3);
 
 
 9. Why is this important in CuTe?
-In the context of your Hopper GEMM tutorial, swizzling changes the physical shared-memory layout without 
+In the context of the Hopper GEMM tutorial, swizzling changes the physical shared-memory layout without 
 changing the logical coordinates of the matrix elements. An appropriately selected swizzle can help reduce 
 shared-memory bank conflicts.
 
