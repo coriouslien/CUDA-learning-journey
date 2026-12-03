@@ -148,6 +148,8 @@ The underlying layout atom, before swizzling, is:
 Layout<Shape<_64, _8>, Stride<_1, _64>>
 In CuTe notation:
 (64,8):(1,64)
+shape : stride
+Layout<Shape<_64, _8>, Stride<_1, _64>>
 The original element offset is:
 Layout (m,k)=m + 64k
 The corresponding byte offset is:
