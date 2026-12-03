@@ -84,7 +84,8 @@ the XOR operation.
 We know that:
 128=2^7
 Therefore, only bit 7 is set to 1.
-The value 128 in our previous example was a hypothetical input offset chosen to demonstrate how Swizzle<3,4,3> works.
+The value 128 in our previous example was a hypothetical input offset chosen to demonstrate how Swizzle<3,4,3> 
+works.
 
 Although Layout_MN_SW128_Atom<TA> also contains the number 128, these two numbers have different meanings:
 - SW128 refers to the 128-byte swizzling mode.
