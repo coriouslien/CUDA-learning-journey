@@ -131,7 +131,7 @@ V    V    V    |    |    |    |    |    |    |
                               UnChange
 X = 128 = 2^7
 We could select any other input offset to demonstrate the swizzle operation.
-Original offset x	    Source bits    Swizzled offset x'
+Original offset x     Source bits     Swizzled offset x'
 0                     000             0
 16                    000             16
 32                    000             32
