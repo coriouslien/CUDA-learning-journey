@@ -55,11 +55,11 @@ Unchanged lowest bits    0, 1, 2, 3
 Destination bits         4, 5, 6
 Source bits              7, 8, 9
 
-Swizzle         Unchanged lowest bits  Destination bits  Source bits
-Swizzle<3,2,3>  0–1                    2–4               5–7
-Swizzle<3,3,3>  0–2                    3–5               6–8
-Swizzle<3,4,3>  0–3                    4–6               7–9
-Swizzle<3,5,3>  0–4                    5–7               8–10
+Swizzle            Unchanged lowest bits     Destination bits     Source bits
+Swizzle<3,2,3>     0–1                       2–4                  5–7
+Swizzle<3,3,3>     0–2                       3–5                  6–8
+Swizzle<3,4,3>     0–3                       4–6                  7–9
+Swizzle<3,5,3>     0–4                       5–7                  8–10
 
 4). General formula
 For a positive SShift:
