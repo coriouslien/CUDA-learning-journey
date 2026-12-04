@@ -310,21 +310,12 @@ Analysis.
 9. Nsight Compute Performance Analysis
 10. Nsight Systems Analysis
 11. Conclusions and Lessons Learned
-12. References
         ![Memory Workload Analysis](../profiling/ncu/warm_cache/memory_workload_analysis.png)
 
 </pre>
-[NVIDIA CUDA Compiler Driver Documentation](https://docs.nvidia.com/cuda/cuda-compiler-driver-nvcc/index.html?utm_source=chatgpt.com)
-
-
-
-NVIDIA CUDA C++ Best Practices Guide
-
-
-
-NVIDIA CUDA Programming Guide
-
-
-
-NVIDIA Nsight Compute Profiling Guide
-[Back to Project README](../README.md)
+12. References
+- [NVIDIA CUDA Compiler Driver Documentation](https://docs.nvidia.com/cuda/cuda-compiler-driver-nvcc/index.html?utm_source=chatgpt.com)
+- [NVIDIA CUDA C++ Best Practices Guide](https://docs.nvidia.com/cuda/cuda-c-best-practices-guide/?utm_source=chatgpt.com)
+- [NVIDIA CUDA Programming Guide](https://docs.nvidia.com/cuda/cuda-programming-guide/?utm_source=chatgpt.com)
+- [NVIDIA Nsight Compute Profiling Guide](https://docs.nvidia.com/nsight-compute/ProfilingGuide/index.html?utm_source=chatgpt.com)
+[Back to Project README](README.md)
