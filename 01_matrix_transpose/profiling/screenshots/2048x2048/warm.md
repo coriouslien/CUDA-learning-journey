@@ -18,6 +18,32 @@ Occupancy	Medium	Theoretical and achieved occupancy
 Scheduler Statistics	Medium	Warp eligibility and latency hiding
 Warp State Statistics	Medium	Warp stall reasons
 
+NCU screenshot collection
+
+0/15
+
+
+High priority
+[ ] GPU Speed Of Light Throughput — Summary
+[ ] GPU Throughput Breakdown
+[ ] Memory Workload Analysis — Summary
+[ ] Memory Chart
+[ ] Shared Memory Table
+[ ] L1/TEX Cache Table
+[ ] L2 Cache Table
+[ ] Device Memory Table
+
+Medium priority
+[ ] Launch Statistics — Summary
+[ ] Occupancy — Summary
+[ ] Scheduler Statistics — Summary
+[ ] Warps Per Scheduler Chart
+[ ] Warp State Statistics — Summary
+[ ] Warp State (All Cycles) Chart
+
+Optional priority
+[ ] Instruction Statistics
+Reset for next report
 
   
   
