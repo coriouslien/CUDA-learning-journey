@@ -32,4 +32,25 @@ target_compile_options(transpose_shared_padded PRIVATE
 target_link_libraries(transpose_shared_padded PRIVATE
     CUDA::cudart
 )
+# --cache-control none does not enable L2 cache reuse. It prevents Nsight Compute 
+# from explicitly flushing the caches during profiling.
+#cmake --build build --target profile_warm
+# Warm-cache profiling
+add_custom_target(profile_warm
+    COMMAND ncu
+        --cache-control none
+        $<TARGET_FILE:transpose_shared_padded>
+    DEPENDS transpose_shared_padded
+    USES_TERMINAL
+)
+
+# cmake --build build --target profile_warm
+# Cold-cache profiling
+add_custom_target(profile_cold
+    COMMAND ncu
+        --cache-control all
+        $<TARGET_FILE:transpose_shared_padded>
+    DEPENDS transpose_shared_padded
+    USES_TERMINAL
+)
 </pre>
