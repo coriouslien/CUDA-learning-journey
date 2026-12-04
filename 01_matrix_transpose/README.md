@@ -311,4 +311,6 @@ Analysis.
 10. Nsight Systems Analysis
 11. Conclusions and Lessons Learned
 12. References
+        ![Memory Workload Analysis](../profiling/ncu/warm_cache/memory_workload_analysis.png)
+[Back to Project README](../README.md)
 </pre>
