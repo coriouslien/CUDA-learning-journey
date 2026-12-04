@@ -1,0 +1,35 @@
+<pre>
+cmake_minimum_required(VERSION 3.18)
+
+project(01_matrix_transpose LANGUAGES CXX CUDA)
+
+set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
+
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+
+set(CMAKE_CUDA_STANDARD 17)
+set(CMAKE_CUDA_STANDARD_REQUIRED ON)
+
+# NVIDIA RTX 5080 (Blackwell)
+set(CMAKE_CUDA_ARCHITECTURES 120)
+
+find_package(CUDAToolkit REQUIRED)
+
+set(SOURCES
+    src/transpose_naive.cu
+)
+
+add_executable(transpose_naive ${SOURCES})
+
+target_compile_options(transpose_naive PRIVATE
+    $<$<COMPILE_LANGUAGE:CUDA>:--generate-line-info>
+    $<$<COMPILE_LANGUAGE:CUDA>:-O3>
+    $<$<COMPILE_LANGUAGE:CUDA>:-Xptxas=-v>
+    $<$<COMPILE_LANGUAGE:CUDA>:-Xptxas=-warn-spills>
+)
+
+target_link_libraries(transpose_naive PRIVATE
+    CUDA::cudart
+)
+</pre>
