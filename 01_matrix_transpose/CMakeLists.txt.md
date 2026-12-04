@@ -17,19 +17,19 @@ set(CMAKE_CUDA_ARCHITECTURES 120)
 find_package(CUDAToolkit REQUIRED)
 
 set(SOURCES
-    src/transpose_naive.cu
+    src/transpose_shared_padded.cu
 )
 
-add_executable(transpose_naive ${SOURCES})
+add_executable(transpose_shared_padded ${SOURCES})
 
-target_compile_options(transpose_naive PRIVATE
+target_compile_options(transpose_shared_padded PRIVATE
     $<$<COMPILE_LANGUAGE:CUDA>:--generate-line-info>
     $<$<COMPILE_LANGUAGE:CUDA>:-O3>
     $<$<COMPILE_LANGUAGE:CUDA>:-Xptxas=-v>
     $<$<COMPILE_LANGUAGE:CUDA>:-Xptxas=-warn-spills>
 )
 
-target_link_libraries(transpose_naive PRIVATE
+target_link_libraries(transpose_shared_padded PRIVATE
     CUDA::cudart
 )
 </pre>
