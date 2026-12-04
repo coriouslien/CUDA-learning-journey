@@ -19,7 +19,9 @@ find_package(CUDAToolkit REQUIRED)
 set(SOURCES
     src/transpose_shared_padded.cu
 )
-
+target_include_directories(transpose_shared_padded PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}/include
+)
 add_executable(transpose_shared_padded ${SOURCES})
 
 target_compile_options(transpose_shared_padded PRIVATE
