@@ -305,6 +305,13 @@ Section 8 — Cold-Cache vs. Warm-Cache Analysis, and Section 9 — Nsight Compu
 Analysis.
 
 5. Correctness Verification
+The CUDA matrix transpose implementation is verified against a CPU reference
+implementation using multiple matrix dimensions, including rectangular matrices,
+small matrices, and dimensions that are not multiples of the tile size.
+For detailed verification procedures, test cases, and results, see:
+
+Correctness Verification
+        
 6. Compute Sanitizer Results
 7. Performance Benchmarking
 8. Cold-Cache vs. Warm-Cache Analysis
