@@ -7,5 +7,24 @@
    5.5 Partial Tile and Boundary Conditions
    5.6 Verification Results
    5.7 Conclusion
-  
+   
+5.7 Conclusion   
+The GPU matrix transpose results match the CPU reference
+implementation for all tested matrix dimensions, including
+rectangular matrices, partial tiles, and boundary conditions.
+
+Functional correctness has been verified for all tested cases.
+
+Memory access correctness, shared-memory race conditions,
+synchronization correctness, and uninitialized memory accesses
+are investigated separately using NVIDIA Compute Sanitizer.
+
+See 
 </pre>
+[Compute Sanitizer Results](06_compute_sanitizer_results.md)
+<pre>
+for detailed diagnostic results.
+</pre>
+[Back to Project README](../README.md)
+  
+
