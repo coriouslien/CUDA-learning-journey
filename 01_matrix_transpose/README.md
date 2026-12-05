@@ -1,6 +1,7 @@
 <pre>
 cmake --build build
-[ 50%] Building CUDA object CMakeFiles/transpose_shared_padded.dir/src/transpose_shared_padded.cu.o
+[ 50%] Building CUDA object 
+CMakeFiles/transpose_shared_padded.dir/src/transpose_shared_padded.cu.o
 ptxas info    : 0 bytes gmem
 ptxas info    : Compiling entry function '_Z16transpose_kernelPKfPfii' for 'sm_120'
 ptxas info    : Function properties for _Z16transpose_kernelPKfPfii
