@@ -79,16 +79,6 @@ floating-point test values.
 The objective of the CPU reference implementation is to establish functional correctness 
 rather than to achieve high performance.
 
-                                                           
-Matrix dimensions  Test purpose                               Result
-1 × 1              Minimum matrix size                        PASS
-31 × 17            Smaller than one tile                      PASS
-32 × 33            Partial tile                               PASS
-33 × 32            Partial tile                               PASS
-33 × 65            Multiple partial tiles                     PASS
-4097 × 2051        Large rectangular matrix with partial tiles	PASS
-
-
 Why do we need a CPU reference implementation?
 A CPU reference implementation provides an independently computed expected result against 
 which the GPU-generated output can be compared. This helps establish the functional 
@@ -155,32 +145,80 @@ The CPU reference implementation is intentionally designed to be simple, sequent
 independent of GPU-specific optimization techniques.
 
 Independent correctness verification
-The CPU implementation generates the expected matrix transpose result independently of the CUDA kernel. The GPU-generated output is compared against this reference to establish functional correctness under the tested conditions before performance evaluation.
+The CPU implementation generates the expected matrix transpose result independently of the 
+CUDA kernel. The GPU-generated output is compared against this reference to establish functional
+correctness under the tested conditions before performance evaluation.
 
-**Row-major indexing**
+Row-major indexing
+The input matrix has dimensions height × width, while the transposed output matrix has 
+dimensions width × height.
 
-The input matrix has dimensions `height × width`, while the transposed output matrix has dimensions `width × height`.
+Since both matrices are stored in contiguous row-major order, their linear indices are 
+calculated as follows:
+- Input index: y * width + x
+- Output index: x * height + y
 
-Since both matrices are stored in contiguous row-major order, their linear indices are calculated as follows:
+The output row stride is height because matrix transposition exchanges the rows and columns.
 
-- Input index: `y * width + x`
-- Output index: `x * height + y`
+Exact numerical comparison
+Matrix transpose performs data rearrangement without floating-point arithmetic on the matrix
+elements. Therefore, no numerical rounding errors are introduced, and exact numerical equality
+is appropriate for ordinary finite floating-point test values.
 
-The output row stride is `height` because matrix transposition exchanges the rows and columns.
-
-**Exact numerical comparison**
-
-Matrix transpose performs data rearrangement without floating-point arithmetic on the matrix elements. Therefore, no numerical rounding errors are introduced, and exact numerical equality is appropriate for ordinary finite floating-point test values.
-
-**Implementation simplicity**
-
-The CPU reference implementation avoids multithreading, vectorization, cache blocking, and other performance optimization techniques.
-
-This reduces implementation complexity, makes the reference result easier to verify, and simplifies debugging when discrepancies occur between the CPU and GPU outputs.
-
-The primary objective of the CPU reference implementation is functional correctness rather than computational performance.
+Implementation simplicity
+The CPU reference implementation avoids multithreading, vectorization, cache blocking, and 
+other performance optimization techniques.
    
+This reduces implementation complexity, makes the reference result easier to verify, and
+simplifies debugging when discrepancies occur between the CPU and GPU outputs.
 
+The primary objective of the CPU reference implementation is functional correctness rather 
+than computational performance.
+
+5.3 GPU and CPU Result Comparison
+The GPU-generated transpose result is compared against the CPU reference result on an 
+element-by-element basis.
+
+The verification procedure consists of the following steps:
+
+1. Initialize the input matrix in host memory.
+2. Generate the expected transpose result using the CPU reference implementation.
+3. Transfer the input matrix from host memory to device memory.
+4. Execute the CUDA padded shared-memory transpose kernel.
+5. Transfer the GPU-generated output from device memory to host memory.
+6. Compare every element of the GPU-generated output against the corresponding element of the CPU reference output.
+
+Since matrix transpose only rearranges floating-point elements without performing floating-point arithmetic on their values, exact numerical equality is sufficient for ordinary finite floating-point test values.
+
+The verification logic can be expressed as follows:
+
+```cpp
+bool passed = true;
+
+for (size_t i = 0; i < num_elements; ++i) {
+    if (h_out[i] != h_ref[i]) {
+        passed = false;
+        break;
+    }
+}
+```
+
+**Verification criteria**
+
+- **PASS:** All GPU-generated output elements match the corresponding CPU reference elements.
+- **FAIL:** At least one GPU-generated output element differs from the corresponding CPU reference element.
+
+The verification results for different matrix dimensions are presented in Section 5.6.
+                        
+
+5.6 Verification Results
+Matrix dimensions  Test purpose                                 Result
+1 × 1              Minimum matrix size                          PASS
+31 × 17            Smaller than one tile                        PASS
+32 × 33            Partial tile                                 PASS
+33 × 32            Partial tile                                 PASS
+33 × 65            Multiple partial tiles                       PASS
+4097 × 2051        Large rectangular matrix with partial tiles  PASS
    
 5.7 Conclusion   
 The GPU matrix transpose results match the CPU reference
