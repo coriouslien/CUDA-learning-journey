@@ -11,5 +11,12 @@
    6.6 Initcheck
    6.7 Results Summary
    6.8 Conclusion
-  
+
+Matrix dimensions	Memcheck errors	Racecheck hazards	Synccheck errors	Initcheck errors
+1 × 1	0	0	0	0
+31 × 17	0	0	0	0
+32 × 33	0	0	0	0
+33 × 32	0	0	0	0
+33 × 65	0	0	0	0
+4097 × 2051	0	0	0	0
 </pre>
