@@ -188,11 +188,11 @@ The verification procedure consists of the following steps:
 6. Compare every element of the GPU-generated output against the corresponding element of the
 CPU reference output.
 
-Since matrix transpose only rearranges floating-point elements without performing floating-point arithmetic on their values, exact numerical equality is sufficient for ordinary finite floating-point test values.
+Since matrix transpose only rearranges floating-point elements without performing floating-point
+arithmetic on their values, exact numerical equality is sufficient for ordinary finite 
+floating-point test values.
 
 The verification logic can be expressed as follows:
-
-```cpp
 bool passed = true;
 
 for (size_t i = 0; i < num_elements; ++i) {
@@ -201,24 +201,62 @@ for (size_t i = 0; i < num_elements; ++i) {
         break;
     }
 }
-```
 
-**Verification criteria**
-
-- **PASS:** All GPU-generated output elements match the corresponding CPU reference elements.
-- **FAIL:** At least one GPU-generated output element differs from the corresponding CPU reference element.
 
 The verification results for different matrix dimensions are presented in Section 5.6.
                         
 
 5.6 Verification Results
-Matrix dimensions  Test purpose                                 Result
-1 × 1              Minimum matrix size                          PASS
-31 × 17            Smaller than one tile                        PASS
-32 × 33            Partial tile                                 PASS
-33 × 32            Partial tile                                 PASS
-33 × 65            Multiple partial tiles                       PASS
-4097 × 2051        Large rectangular matrix with partial tiles  PASS
+Boundary-Condition Verification & Benchmark Matrix Verification:
+                        
+Verification category                 Objective
+Boundary-condition verification       Verify that the kernel correctly handles partial 
+                                      tiles, small matrices, and irregular dimensions.
+Benchmark matrix verification         Establish functional correctness for the larger 
+                                      workloads used in performance measurements.
+                        
+5.6.1 Boundary-Condition Verification Results                        
+The padded shared-memory matrix transpose kernel was tested against the CPU reference
+implementation using multiple matrix dimensions.
+
+The selected test cases cover minimum matrix size, rectangular matrices, partial tiles, and
+boundary conditions. The logical tile size is 32 × 32, with a padded shared-memory allocation 
+of 32 × 33.
+The thread-block configuration is 32 × 8, consisting of 256 threads per block.
+
+Matrix dimensions  Test purpose                                            Result
+1 × 1              Minimum matrix size                                     PASS
+31 × 17            Smaller than one tile (Partial tile in both dimensions) PASS
+32 × 33            Partial tile (Partial tile in Y only)                   PASS
+33 × 32            Partial tile (Partial tile in X only)                   PASS
+33 × 65            Multiple partial tiles                                  PASS
+4097 × 2051        Large rectangular matrix with partial tiles             PASS
+
+Matrix dimensions (W × H)    Test purpose                                   Result
+32 × 32                      Exactly one complete tile
+64 × 64                      Multiple complete tiles without partial tiles
+1 × 33                       Single-column input matrix
+33 × 1                       Single-row input matrix
+
+All six test cases passed the element-by-element comparison against the CPU reference 
+implementation.
+
+These results demonstrate that the CUDA kernel correctly handles rectangular matrices, partial
+tiles, and boundary conditions under the tested configurations.
+
+5.6.2 Benchmark Matrix Verification Results
+Matrix dimensions (W × H)   Test purpose              Result
+1024 × 1024                 Square matrix	            PASS
+2048 × 2048                 Medium square matrix      PASS
+4096 × 2048                 Rectangular matrix        PASS
+4096 × 4096                 Large square matrix       PASS
+8192 × 4096                 Large rectangular matrix  PASS
+8192 × 8192                 Large square matrix       PASS
+
+
+
+Additional memory and synchronization correctness checks are documented in Compute Sanitizer
+Results.
    
 5.7 Conclusion   
 The GPU matrix transpose results match the CPU reference
