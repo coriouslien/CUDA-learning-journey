@@ -12,29 +12,87 @@
    6.7 Results Summary
    6.8 Conclusion
 
+6.1 Verification Objectives
+Validate runtime memory safety, thread synchronization correctness, shared-memory hazard freedom,
+and uninitialized-memory hygiene across all test matrix dimensions using NVIDIA compute-sanitizer
+(memcheck, racecheck, initcheck, and synccheck).
 
+6.2 Testing Environment
+Component       Specification     How to Check on Your Machine
+GPU Device & Architecture	[e.g., NVIDIA RTX 4090 / A100 (Compute Capability 8.9 / 8.0)]	nvidia-smi --query-gpu=name,compute_cap --format=csv
+Global Memory (VRAM)	[e.g., 24 GB GDDR6X]	nvidia-smi --query-gpu=memory.total --format=csv
+Host CPU & System RAM	[e.g., AMD Ryzen 9 7950X, 64 GB DDR5]	lscpu / free -h
+Operating System	[e.g., Ubuntu 22.04.4 LTS (Kernel 6.5.0)]	uname -sr / lsb_release -d
+NVIDIA Driver Version	[e.g., 550.54.15]	nvidia-smi (top-left header)
+CUDA Toolkit & nvcc	[e.g., CUDA 12.4 (V12.4.131)]	nvcc --version
+Host C++ Compiler	[e.g., GCC 11.4.0 (C++17)]	g++ --version
+Compute Sanitizer	[e.g., NVIDIA Compute Sanitizer 2024.1.1]	compute-sanitizer --version
+
+6.3 Memcheck
+   6.3.1 Purpose
+         Detects invalid, out-of-bounds, and misaligned memory accesses.
+   6.3.2 Execution Commands
+         compute-sanitizer --tool memcheck \
+         ./build/transpose_shared_padded
+   6.3.3 Results
+         Verification: PASSED
+
+6.4 Racecheck
+   6.4.1 Purpose
+         Detects shared-memory data access hazards. 
+   6.4.2 Execution Commands
+         compute-sanitizer --tool racecheck \
+         ./build/transpose_shared_padded
+   6.4.3 Results
+         Verification: PASSED
+   
+6.5 Synccheck
+   6.5.1 Purpose
+         Detects incorrect use of synchronization primitives.
+   6.5.2 Execution Commands
+         compute-sanitizer --tool synccheck \
+         ./build/transpose_shared_padded
+   6.5.3 Results
+         Verification: PASSED
+   
+6.6 Initcheck
+   6.6.1 Purpose
+         Detects reads from uninitialized device global memory.
+   6.6.2 Execution Commands
+         compute-sanitizer --tool initcheck \
+         ./build/transpose_shared_padded
+   6.6.3 Results
+         Verification: PASSED
+   
 6.7 Results Summary
-
 The padded shared-memory matrix transpose kernel was evaluated using four NVIDIA Compute 
 Sanitizer tools: memcheck, racecheck, synccheck, and initcheck.
 
 The selected test cases cover minimum matrix size, rectangular matrices, partial tiles, and
 boundary conditions.
 
-Matrix dimensions    Memcheck    Racecheck    Synccheck    Initcheck\
-dimensions           errors      hazards      errors       errors\
-1 × 1                0           0            0            0\
-31 × 17              0           0            0            0\
-32 × 33              0           0            0            0\
-33 × 32              0           0            0            0\
-33 × 65              0           0            0            0\
+Matrix dimensions    Memcheck    Racecheck    Synccheck    Initcheck
+dimensions           errors      hazards      errors       errors
+1 × 1                0           0            0            0
+31 × 17              0           0            0            0
+32 × 33              0           0            0            0
+33 × 32              0           0            0            0
+33 × 65              0           0            0            0
 4097 × 2051          0           0            0            0
 
 All 24 sanitizer executions (six matrix configurations × four sanitizer tools) completed 
 without reported errors or hazards.
 
-6.8 Conclusion
+Overall verification results:
+Matrix configurations: 6
+Sanitizer executions: 24  
 
+- No memory errors were detected under the tested conditions.
+- No shared-memory race hazards were detected.
+- Functional correctness was verified for all tested configurations.
+- Compute Sanitizer provides evidence of memory and synchronization correctness.
+   
+6.8 Conclusion
 The Compute Sanitizer results demonstrate that no memory access errors, shared-memory 
 race hazards, synchronization errors, or uninitialized global-memory accesses were detected 
 under the tested conditions.
