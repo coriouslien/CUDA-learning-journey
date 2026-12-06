@@ -73,6 +73,21 @@ WAW       Write After Write    Multiple threads write to the same location witho
          Detects incorrect use of synchronization primitives, such as:
          __syncthreads();
          __syncwarp();
+         For example, the following code is potentially incorrect because the condition 
+         may not be uniform across the entire thread block:
+         if (x < width && y < height) {
+             tile[threadIdx.y][threadIdx.x] = in[y * width + x];
+
+             __syncthreads();  // Potential divergent barrier
+         }
+         The correct approach for your transpose kernel is to place the block-wide
+         synchronization outside the boundary condition:
+         if (x < width && y < height) {
+             tile[threadIdx.y][threadIdx.x] = in[y * width + x];
+         }
+
+         __syncthreads();
+                  
    6.5.2 Execution Commands
          compute-sanitizer --tool synccheck \
          ./build/transpose_shared_padded
@@ -85,6 +100,18 @@ WAW       Write After Write    Multiple threads write to the same location witho
          Detect reads from uninitialized device global memory.
          This check helps verify that global-memory data has been properly initialized 
          before being accessed by the CUDA kernel.
+            
+         Detects reads from device global memory that has not been initialized.
+         For example:
+         float* d_in;
+         CHECK_CUDA(cudaMalloc(&d_in, size));
+         // Missing initialization or host-to-device copy
+         transpose_kernel<<<grid, block>>>(
+         d_in, d_out, width, height);
+
+         cudaMalloc() allocates device memory but does not initialize its contents.
+         Reading from d_in in this example could produce an initcheck error.
+   
    6.6.2 Execution Commands
          compute-sanitizer --tool initcheck \
          ./build/transpose_shared_padded
