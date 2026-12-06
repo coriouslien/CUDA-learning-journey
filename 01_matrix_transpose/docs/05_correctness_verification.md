@@ -230,7 +230,8 @@ Matrix dimensions  Test purpose                                            Resul
 32 × 33            Partial tile (Partial tile in Y only)                   PASS
 33 × 32            Partial tile (Partial tile in X only)                   PASS
 33 × 65            Multiple partial tiles                                  PASS
-4097 × 2051        Large rectangular matrix with partial tiles             PASS
+4097 × 2051        Large rectangular matrix with partial tiles,             PASS
+Neither dimension is divisible by TILE_DIM = 32
 
 Matrix dimensions (W × H)    Test purpose                                   Result
 32 × 32                      Exactly one complete tile
@@ -252,7 +253,8 @@ Matrix dimensions (W × H)   Test purpose              Result
 4096 × 4096                 Large square matrix       PASS
 8192 × 4096                 Large rectangular matrix  PASS
 8192 × 8192                 Large square matrix       PASS
-
+The benchmark matrices, have dimensions divisible by 32 and therefore do not require 
+partial tiles.
 
 
 Additional memory and synchronization correctness checks are documented in Compute Sanitizer
