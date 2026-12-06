@@ -180,13 +180,13 @@ The GPU-generated transpose result is compared against the CPU reference result 
 element-by-element basis.
 
 The verification procedure consists of the following steps:
-
 1. Initialize the input matrix in host memory.
 2. Generate the expected transpose result using the CPU reference implementation.
 3. Transfer the input matrix from host memory to device memory.
 4. Execute the CUDA padded shared-memory transpose kernel.
 5. Transfer the GPU-generated output from device memory to host memory.
-6. Compare every element of the GPU-generated output against the corresponding element of the CPU reference output.
+6. Compare every element of the GPU-generated output against the corresponding element of the
+CPU reference output.
 
 Since matrix transpose only rearranges floating-point elements without performing floating-point arithmetic on their values, exact numerical equality is sufficient for ordinary finite floating-point test values.
 
