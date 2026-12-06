@@ -30,7 +30,13 @@ Compute Sanitizer	[e.g., NVIDIA Compute Sanitizer 2024.1.1]	compute-sanitizer --
 
 6.3 Memcheck
    6.3.1 Purpose
-         Detects invalid, out-of-bounds, and misaligned memory accesses.
+         Detect invalid, out-of-bounds, and misaligned memory accesses during CUDA kernel
+         execution.
+         This check is particularly important for verifying boundary conditions and 
+         partial-tile handling in the matrix transpose kernel.
+         - Out-of-bounds memory accesses.
+         - Misaligned memory accesses.
+         - Illegal memory accesses.
    6.3.2 Execution Commands
          compute-sanitizer --tool memcheck \
          ./build/transpose_shared_padded
@@ -39,7 +45,19 @@ Compute Sanitizer	[e.g., NVIDIA Compute Sanitizer 2024.1.1]	compute-sanitizer --
 
 6.4 Racecheck
    6.4.1 Purpose
-         Detects shared-memory data access hazards. 
+         Detect shared-memory data access hazards, including read-after-write (RAW), 
+         write-after-read (WAR), and write-after-write (WAW) hazards.
+         This check helps verify that shared-memory communication between threads is 
+         properly synchronized. 
+   
+Hazard    Full name            Description
+RAW       Read After Write     A thread reads a location before another thread's intended 
+                               write is properly completed and synchronized.
+WAR       Write After Read     A thread overwrites a location before another thread's 
+                               intended read is completed.
+WAW       Write After Write    Multiple threads write to the same location without proper
+                               ordering.
+   
    6.4.2 Execution Commands
          compute-sanitizer --tool racecheck \
          ./build/transpose_shared_padded
@@ -48,16 +66,25 @@ Compute Sanitizer	[e.g., NVIDIA Compute Sanitizer 2024.1.1]	compute-sanitizer --
    
 6.5 Synccheck
    6.5.1 Purpose
-         Detects incorrect use of synchronization primitives.
+         Detect incorrect use of synchronization primitives, including divergent 
+         synchronization barriers and invalid synchronization operations.
+         This check helps verify the proper use of __syncthreads() in the matrix transpose
+         kernel, particularly when processing partial tiles.
+         Detects incorrect use of synchronization primitives, such as:
+         __syncthreads();
+         __syncwarp();
    6.5.2 Execution Commands
          compute-sanitizer --tool synccheck \
          ./build/transpose_shared_padded
    6.5.3 Results
          Verification: PASSED
-   
+
+
 6.6 Initcheck
    6.6.1 Purpose
-         Detects reads from uninitialized device global memory.
+         Detect reads from uninitialized device global memory.
+         This check helps verify that global-memory data has been properly initialized 
+         before being accessed by the CUDA kernel.
    6.6.2 Execution Commands
          compute-sanitizer --tool initcheck \
          ./build/transpose_shared_padded
