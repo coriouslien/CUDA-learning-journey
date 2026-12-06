@@ -21,14 +21,14 @@ Sanitizer tools: memcheck, racecheck, synccheck, and initcheck.
 The selected test cases cover minimum matrix size, rectangular matrices, partial tiles, and
 boundary conditions.
 
-| Matrix Dimensions (Width × Height) | Memcheck Errors | Racecheck Hazards | Synccheck Errors | Initcheck Errors |
-|---|---:|---:|---:|---:|
-| 1 × 1 | 0 | 0 | 0 | 0 |
-| 31 × 17 | 0 | 0 | 0 | 0 |
-| 32 × 33 | 0 | 0 | 0 | 0 |
-| 33 × 32 | 0 | 0 | 0 | 0 |
-| 33 × 65 | 0 | 0 | 0 | 0 |
-| 4097 × 2051 | 0 | 0 | 0 | 0 |
+Matrix dimensions    Memcheck    Racecheck    Synccheck    Initcheck\
+dimensions           errors      hazards      errors       errors\
+1 × 1                0           0            0            0\
+31 × 17              0           0            0            0\
+32 × 33              0           0            0            0\
+33 × 32              0           0            0            0\
+33 × 65              0           0            0            0\
+4097 × 2051          0           0            0            0
 
 All 24 sanitizer executions (six matrix configurations × four sanitizer tools) completed 
 without reported errors or hazards.
