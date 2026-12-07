@@ -158,9 +158,9 @@ cache hit rate, and DRAM traffic collected from NVIDIA Nsight Compute.
 
 8.5 — Performance Comparison
 The comparison table containing all six profiling results.
-Matrix size	Cache condition  Duration (µs)   Effective BW (GB/s)   L2 hit rate (%)
-2048 × 2048	Cold	           1768.92         17.9834 GB/s          99.91     
-2048 × 2048	Warm             1865.86
+Matrix size	Cache condition    Duration (µs)   Effective BW (GB/s)   L2 hit rate (%)
+2048 × 2048	Cold               1768.92         17.9834 GB/s          99.91     
+2048 × 2048	Warm               1865.86
 4096 × 2048	Cold
 4096 × 2048	Warm
 4096 × 4096	Cold
@@ -320,4 +320,28 @@ RTX 5080 L2 capacity            64 MiB
 Working set relative to L2      200%
 L2 hit rate    
 
+There is a more controlled way to perform warm-cache profiling.
+ncu --set full \
+    --replay-mode application \
+    --cache-control none
+
+Replay mode             Behavior
+Kernel replay           Repeatedly executes the selected kernel
+Application replay      Repeatedly executes the entire application
+   
+With application replay, your application can perform its own warm-up kernel executions before the 
+selected kernel is profiled. This can provide a more representative cache state, assuming the 
+application behaves consistently across runs.
+
+Key concepts:
+Terminology                Meaning
+Cache flushing             Removing existing cached data
+Cache priming              Populating caches before measurement
+Cache residency            Data remaining in the cache
+Cache reuse                Accessing previously cached data
+Kernel replay              Repeated kernel execution for metric collection
+Uncontrolled GPU caches    Profiler does not enforce the initial cache state
+
+Uncontrolled does not mean disabled, malfunctioning, or unmanaged. It means that Nsight Compute does not
+control the initial cache contents through flushing.
 </pre>
