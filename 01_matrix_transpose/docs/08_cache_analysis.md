@@ -142,5 +142,118 @@ Matrix size	Cache condition  Duration (µs)   Effective BW (GB/s)   L2 hit rate 
 
 Duration: Average kernel execution time
 
+8.6 Detailed Cache Analysis
+8.6.1 Matrix Size: 2048 x 2048
+ncu --set full \
+    --cache-control none \
+    --launch-skip 10 \
+    --launch-count 1 \
+    -o profiling/ncu/padded_2048x2048_warm \
+    ./build/transpose_shared_padded
+==WARNING== Note: Running with uncontrolled GPU caches. Profiling results may be inconsistent.
+==PROF== Connected to process 64717 (/home/chialan/cuda-learning/chatgpt_recomm/01_matrix_transpose/build/transpose_shared_padded)
+==PROF== Profiling "transpose_kernel" - 0 (1/1): 0%....50%....100% - 40 passes
+Width: 2048
+Height: 2048
+Average kernel execution time: 1.86586 ms
+Effective bandwidth: 17.9834 GB/s
+Verification: PASSED
+==PROF== Disconnected from process 64717
+==PROF== Report: /home/chialan/cuda-learning/chatgpt_recomm/01_matrix_transpose/profiling/ncu/padded_2048x2048_warm.ncu-rep
+
+
+
+   
+ncu --set full \
+    --cache-control all \
+    --launch-skip 10 \
+    --launch-count 1 \
+    -o profiling/ncu/padded_2048x2048_cold \
+    ./build/transpose_shared_padded
+==PROF== Connected to process 65017 (/home/chialan/cuda-learning/chatgpt_recomm/01_matrix_transpose/build/transpose_shared_padded)
+==PROF== Profiling "transpose_kernel" - 0 (1/1): 0%....50%....100% - 40 passes
+Width: 2048
+Height: 2048
+Average kernel execution time: 1.76892 ms
+Effective bandwidth: 18.9689 GB/s
+Verification: PASSED
+==PROF== Disconnected from process 65017
+==PROF== Report: /home/chialan/cuda-learning/chatgpt_recomm/01_matrix_transpose/profiling/ncu/padded_2048x2048_cold.ncu-rep
+
+   
+
+8.6.2 Matrix Size: 4096 x 2048
+ncu --set full \
+    --cache-control none \
+    --launch-skip 10 \
+    --launch-count 1 \
+    -o profiling/ncu/padded_4096x2048_warm \
+    ./build/transpose_shared_padded
+==WARNING== Note: Running with uncontrolled GPU caches. Profiling results may be inconsistent.
+==PROF== Connected to process 65239 (/home/chialan/cuda-learning/chatgpt_recomm/01_matrix_transpose/build/transpose_shared_padded)
+==PROF== Profiling "transpose_kernel" - 0 (1/1): 0%....50%....100% - 40 passes
+Width: 4096
+Height: 2048
+Average kernel execution time: 1.77848 ms
+Effective bandwidth: 37.7337 GB/s
+Verification: PASSED
+==PROF== Disconnected from process 65239
+==PROF== Report: /home/chialan/cuda-learning/chatgpt_recomm/01_matrix_transpose/profiling/ncu/padded_4096x2048_warm.ncu-rep
+
+
+ ncu --set full \
+    --cache-control all \
+    --launch-skip 10 \
+    --launch-count 1 \
+    -o profiling/ncu/padded_4096x2048_cold \
+    ./build/transpose_shared_padded
+==PROF== Connected to process 65356 (/home/chialan/cuda-learning/chatgpt_recomm/01_matrix_transpose/build/transpose_shared_padded)
+==PROF== Profiling "transpose_kernel" - 0 (1/1): 0%....50%....100% - 40 passes
+Width: 4096
+Height: 2048
+Average kernel execution time: 1.76585 ms
+Effective bandwidth: 38.0037 GB/s
+Verification: PASSED
+==PROF== Disconnected from process 65356
+==PROF== Report: /home/chialan/cuda-learning/chatgpt_recomm/01_matrix_transpose/profiling/ncu/padded_4096x2048_cold.ncu-rep
+
+  
+   
+8.6.3 Matrix Size: 4096 x 4096
+ncu --set full \
+    --cache-control none \
+    --launch-skip 10 \
+    --launch-count 1 \
+    -o profiling/ncu/padded_4096x4096_warm \
+    ./build/transpose_shared_padded
+==WARNING== Note: Running with uncontrolled GPU caches. Profiling results may be inconsistent.
+==PROF== Connected to process 65582 (/home/chialan/cuda-learning/chatgpt_recomm/01_matrix_transpose/build/transpose_shared_padded)
+==PROF== Profiling "transpose_kernel" - 0 (1/1): 0%....50%....100% - 40 passes
+Width: 4096
+Height: 4096
+Average kernel execution time: 2.38311 ms
+Effective bandwidth: 56.3204 GB/s
+Verification: PASSED
+==PROF== Disconnected from process 65582
+==PROF== Report: /home/chialan/cuda-learning/chatgpt_recomm/01_matrix_transpose/profiling/ncu/padded_4096x4096_warm.ncu-rep
+
+
+ncu --set full \
+    --cache-control all \
+    --launch-skip 10 \
+    --launch-count 1 \
+    -o profiling/ncu/padded_4096x4096_cold \
+    ./build/transpose_shared_padded
+==PROF== Connected to process 65953 (/home/chialan/cuda-learning/chatgpt_recomm/01_matrix_transpose/build/transpose_shared_padded)
+==PROF== Profiling "transpose_kernel" - 0 (1/1): 0%....50%....100% - 40 passes
+Width: 4096
+Height: 4096
+Average kernel execution time: 1.9755 ms
+Effective bandwidth: 67.9412 GB/s
+Verification: PASSED
+==PROF== Disconnected from process 65953
+==PROF== Report: /home/chialan/cuda-learning/chatgpt_recomm/01_matrix_transpose/profiling/ncu/padded_4096x4096_cold.ncu-rep
+
+
 
 </pre>
