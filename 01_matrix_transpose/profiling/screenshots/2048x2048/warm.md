@@ -53,10 +53,10 @@ Reset for next report
 <img width="1828" height="1108" alt="image" src="https://github.com/user-attachments/assets/3a6d6569-21d3-4fad-9800-ebe975c9150d" />
 
 3. GPU Speed Of Light Throughput
-<img width="1828" height="1108" alt="image" src="https://github.com/user-attachments/assets/b236e0ef-797b-4b42-b587-4cbcf4416cc3" />
+<img width="1828" height="1108" alt="image" src="https://github.com/user-attachments/assets/e97f92c0-20d8-448a-80b5-8b0fa78bc118" />
 
 4. GPU Speed Of Light Throughput
-<img width="1828" height="1108" alt="image" src="https://github.com/user-attachments/assets/e97f92c0-20d8-448a-80b5-8b0fa78bc118" />
+<img width="1828" height="1108" alt="image" src="https://github.com/user-attachments/assets/b236e0ef-797b-4b42-b587-4cbcf4416cc3" />
 
 5. Memory Workload Analysis
 <img width="1828" height="1108" alt="image" src="https://github.com/user-attachments/assets/48f349e5-2a3a-48c4-9373-0a51bda7e1e9" />
