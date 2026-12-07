@@ -31,9 +31,9 @@ In the context of the matrix transpose experiment, we are primarily interested i
 8.3 — Experimental Methodology
 The two Nsight Compute profiling configurations.
 Configuration     Nsight Compute option       Behavior
-Cold-cache        --cache-control all	       Flushes GPU caches before each kernel 
+Cold-cache        --cache-control all         Flushes GPU caches before each kernel
                                               replay iteration
-Warm-cache	      --cache-control none	       Disables profiler-induced cache flushing
+Warm-cache        --cache-control none        Disables profiler-induced cache flushing
 
 --cache-control none allows cache reuse but does not guarantee a fully warmed cache.
 
