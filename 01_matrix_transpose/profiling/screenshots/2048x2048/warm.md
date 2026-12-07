@@ -99,4 +99,10 @@ Reset for next report
 
 <img width="1828" height="1108" alt="image" src="https://github.com/user-attachments/assets/c88e1e4e-9661-4eec-9323-b1d85f3bee09" />
 
+
+<img width="1828" height="1108" alt="image" src="https://github.com/user-attachments/assets/acea50d1-5235-4e14-9118-400c57b7da66" />
+
+
+<img width="1828" height="1108" alt="image" src="https://github.com/user-attachments/assets/0da40fc3-64a1-4f8a-8592-419d5a88297b" />
+
 </pre>
