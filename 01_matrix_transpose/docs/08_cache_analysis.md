@@ -69,6 +69,31 @@ Warm-cache        --cache-control none        Disables profiler-induced cache fl
 
 --cache-control none allows cache reuse but does not guarantee a fully warmed cache.
 
+8.3.1 Cache Control and Profiling Limitations
+Two cache-control configurations are used in this experiment:
+
+- --cache-control all: Flushes GPU hardware caches before each kernel replay pass to establish consistent 
+cold-cache conditions.
+- --cache-control none: Disables profiler-induced cache flushing, allowing potential cache reuse across 
+kernel executions and profiling passes.
+
+When cache flushing is disabled, Nsight Compute reports the following warning:
+
+    ==WARNING== Note: Running with uncontrolled GPU caches.
+    Profiling results may be inconsistent.
+
+This warning indicates that the profiler does not enforce a consistent initial GPU cache state across 
+kernel replay passes.
+
+Since "--set full" requires multiple profiling passes to collect hardware performance metrics, different 
+groups of metrics may be collected under different cache conditions.
+
+Consequently, warm-cache profiling results must be interpreted with consideration of potential variations 
+in cache residency, cache hit rates, and DRAM traffic across profiling passes.
+
+Disabling cache flushing permits warm-cache behavior but does not guarantee a fully warmed or consistent 
+cache state.
+   
 8.4 Matrix Working-Set Analysis
 8.4.1 Working-Set Calculation
 Since the matrix transpose kernel uses FP32 (float), each matrix element occupies 4 bytes.
@@ -117,12 +142,13 @@ Working-set size vs. L2 cache capacity
 
    
 8.4.4 Expected Cache Behavior and Performance Characteristics
+</pre>
 | Matrix Dimensions | Working Set | Expected Cache Regime | Potential Performance Limitation |
 |---:|---:|---|---|
 | 2048 × 2048 | 32 MiB | Potentially L2-resident | L2 bandwidth or on-chip data movement |
 | 4096 × 2048 | 64 MiB | Capacity-sensitive | Combination of L2 and DRAM traffic |
 | 4096 × 4096 | 128 MiB | Capacity-exceeding | Potentially DRAM bandwidth |
-
+<pre>
 These expected performance characteristics are theoretical hypotheses based on the relationship between 
 the combined working-set size and the nominal L2 cache capacity.
 
@@ -161,7 +187,15 @@ Verification: PASSED
 ==PROF== Disconnected from process 64717
 ==PROF== Report: /home/chialan/cuda-learning/chatgpt_recomm/01_matrix_transpose/profiling/ncu/padded_2048x2048_warm.ncu-rep
 
+2048 × 2048 warm-cache result:
+Parameter                       Value
+Combined working set            32 MiB
+RTX 5080 L2 capacity            64 MiB
+Working set relative to L2      50%
+L2 hit rate                     99.91%
 
+The high L2 hit rate provides evidence of substantial cache reuse during the relevant profiling 
+measurements. However, it does not establish that all 40 passes began with the same cache contents.
 
    
 ncu --set full \
@@ -180,6 +214,12 @@ Verification: PASSED
 ==PROF== Disconnected from process 65017
 ==PROF== Report: /home/chialan/cuda-learning/chatgpt_recomm/01_matrix_transpose/profiling/ncu/padded_2048x2048_cold.ncu-rep
 
+2048 × 2048 cold-cache result:
+Parameter                       Value
+Combined working set            32 MiB
+RTX 5080 L2 capacity            64 MiB
+Working set relative to L2      50%
+L2 hit rate                     
    
 
 8.6.2 Matrix Size: 4096 x 2048
@@ -200,7 +240,14 @@ Verification: PASSED
 ==PROF== Disconnected from process 65239
 ==PROF== Report: /home/chialan/cuda-learning/chatgpt_recomm/01_matrix_transpose/profiling/ncu/padded_4096x2048_warm.ncu-rep
 
+4096 × 2048 warm-cache result:
+Parameter                       Value
+Combined working set            64 MiB
+RTX 5080 L2 capacity            64 MiB
+Working set relative to L2      100%
+L2 hit rate     
 
+   
  ncu --set full \
     --cache-control all \
     --launch-skip 10 \
@@ -217,7 +264,13 @@ Verification: PASSED
 ==PROF== Disconnected from process 65356
 ==PROF== Report: /home/chialan/cuda-learning/chatgpt_recomm/01_matrix_transpose/profiling/ncu/padded_4096x2048_cold.ncu-rep
 
-  
+4096 × 2048 cold-cache result:
+Parameter                       Value
+Combined working set            64 MiB
+RTX 5080 L2 capacity            64 MiB
+Working set relative to L2      100%
+L2 hit rate    
+   
    
 8.6.3 Matrix Size: 4096 x 4096
 ncu --set full \
@@ -237,6 +290,12 @@ Verification: PASSED
 ==PROF== Disconnected from process 65582
 ==PROF== Report: /home/chialan/cuda-learning/chatgpt_recomm/01_matrix_transpose/profiling/ncu/padded_4096x4096_warm.ncu-rep
 
+4096 × 4096 warm-cache result:
+Parameter                       Value
+Combined working set            64 MiB
+RTX 5080 L2 capacity            64 MiB
+Working set relative to L2      200%
+L2 hit rate    
 
 ncu --set full \
     --cache-control all \
@@ -254,6 +313,11 @@ Verification: PASSED
 ==PROF== Disconnected from process 65953
 ==PROF== Report: /home/chialan/cuda-learning/chatgpt_recomm/01_matrix_transpose/profiling/ncu/padded_4096x4096_cold.ncu-rep
 
-
+4096 × 4096 warm-cache result:
+Parameter                       Value
+Combined working set            64 MiB
+RTX 5080 L2 capacity            64 MiB
+Working set relative to L2      200%
+L2 hit rate    
 
 </pre>
