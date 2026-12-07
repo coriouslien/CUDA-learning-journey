@@ -339,5 +339,8 @@ References:
 - [NVIDIA — How to Implement Performance Metrics in CUDA C/C++(https://developer.nvidia.com/blog/how-implement-performance-metrics-cuda-cc/)
 </pre>
 
+<pre>
+ <a href="[https://docs.nvidia.com/cuda/archive/13.0.3/cuda-c-best-practices-guide/index.html](https://docs.nvidia.com/cuda/archive/13.0.3/cuda-c-best-practices-guide/index.html)">NVIDIA CUDA C++ Best Practices Guide</a>
+</pre>
 [Back to Project README](../README.md)
 
