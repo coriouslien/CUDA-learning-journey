@@ -332,7 +332,7 @@ Further investigation required   Yes                    Yes
 References:
 - [NVIDIA CUDA C++ Best Practices Guide](https://docs.nvidia.com/cuda/archive/13.0.3/cuda-c-best-practices-guide/index.html)
 - [NVIDIA GeForce RTX 5080 Specifications](https://www.nvidia.com/en-us/geforce/graphics-cards/50-series/rtx-5080/)
-- [NVIDIA — How to Implement Performance Metrics in CUDA C/C++(https://developer.nvidia.com/blog/how-implement-performance-metrics-cuda-cc/)
+- [NVIDIA — How to Implement Performance Metrics in CUDA C/C++](https://developer.nvidia.com/blog/how-implement-performance-metrics-cuda-cc/)
 
 
 
