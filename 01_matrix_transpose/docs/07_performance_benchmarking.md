@@ -328,7 +328,7 @@ Effective bandwidth              2,883–3,793 GB/s       779–817 GB/s
 Potential dominant influence	   Cache reuse            DRAM bandwidth
 Further investigation required   Yes                    Yes
 
-   
+</pre> 
 References:
 <a href="[https://docs.nvidia.com/cuda/archive/13.0.3/cuda-c-best-practices-guide/index.html](https://docs.nvidia.com/cuda/archive/13.0.3/cuda-c-best-practices-guide/index.html)">NVIDIA CUDA C++ Best Practices Guide</a>
 
@@ -337,9 +337,8 @@ References:
 - [NVIDIA CUDA C++ Best Practices Guide](https://docs.nvidia.com/cuda/archive/13.0.3/cuda-c-best-practices-guide/index.html)
 - [NVIDIA GeForce RTX 5080 Specifications](https://www.nvidia.com/en-us/geforce/graphics-cards/50-series/rtx-5080/)
 - [NVIDIA — How to Implement Performance Metrics in CUDA C/C++(https://developer.nvidia.com/blog/how-implement-performance-metrics-cuda-cc/)
-</pre>
 
- <a href="[https://docs.nvidia.com/cuda/archive/13.0.3/cuda-c-best-practices-guide/index.html](https://docs.nvidia.com/cuda/archive/13.0.3/cuda-c-best-practices-guide/index.html)">NVIDIA CUDA C++ Best Practices Guide</a>
+
 
 [Back to Project README](../README.md)
 
