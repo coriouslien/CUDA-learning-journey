@@ -16,11 +16,17 @@
 3.  GPU Speed Of Light Throughput
 <img width="1922" height="1129" alt="image" src="https://github.com/user-attachments/assets/98bfa81d-4060-477c-9de2-6de5f26790dd" />
 
-4.  GPU Speed Of Light Throughput
+4.  GPU Speed Of Light Throughput - Floating Point Operations Roofline
 <img width="1922" height="1129" alt="image" src="https://github.com/user-attachments/assets/cc7166d5-bfe0-4003-9853-8613d2f03ea7" />
 
-5. GPU Speed Of Light Throughput - Floating Point Operations Roofline
-<img width="1922" height="1129" alt="image" src="https://github.com/user-attachments/assets/69f08e8a-280a-497e-a8ea-e6cc59243bd2" />
+5. GPU Speed Of Light Throughput - Floating Point Operations Roofline (Single Precision)
+<img width="1922" height="1129" alt="image" src="https://github.com/user-attachments/assets/748a5a5e-b268-4f3d-a225-85eb94351b00" />
 
+6. GPU Speed Of Light Throughput - Arithmetic Intensity [OP/byte]
+<img width="1922" height="1129" alt="image" src="https://github.com/user-attachments/assets/e7b4ec8c-bd8e-4ec7-b8d4-2198d3c27a94" />
+
+
+7. GPU Speed Of Light Throughput - Arithmetic Intensity [OP/byte]
+<img width="1922" height="1129" alt="image" src="https://github.com/user-attachments/assets/fe37d0f8-a178-414c-bbed-a8e021c72e79" />
 
 </pre>
