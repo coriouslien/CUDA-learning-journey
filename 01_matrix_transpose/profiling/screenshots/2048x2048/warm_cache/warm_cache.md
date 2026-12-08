@@ -47,28 +47,49 @@ Reset for next report
 
   
 1.  GPU Speed Of Light Throughput 
-<img width="1828" height="1108" alt="image" src="https://github.com/user-attachments/assets/5e66895a-3534-408f-a223-5506eb94e746" />
+<img width="1904" height="1138" alt="image" src="https://github.com/user-attachments/assets/2320c3a3-ae68-4322-bbf2-dfcbf3c3034f" />
+
 
 2. GPU Speed Of Light Throughput
 <img width="1828" height="1108" alt="image" src="https://github.com/user-attachments/assets/3a6d6569-21d3-4fad-9800-ebe975c9150d" />
 
-3. GPU Speed Of Light Throughput
-<img width="1828" height="1108" alt="image" src="https://github.com/user-attachments/assets/e97f92c0-20d8-448a-80b5-8b0fa78bc118" />
+3. GPU Speed Of Light Throughput - Compute Throughput Breakdown
+<img width="1904" height="1138" alt="image" src="https://github.com/user-attachments/assets/b284daa0-4982-4c24-ba82-04d9256865bb" />
 
-4. GPU Speed Of Light Throughput
-<img width="1828" height="1108" alt="image" src="https://github.com/user-attachments/assets/b236e0ef-797b-4b42-b587-4cbcf4416cc3" />
+
+4. GPU Speed Of Light Throughput -  Compute Throughput Breakdown
+<img width="1904" height="1138" alt="image" src="https://github.com/user-attachments/assets/1835620e-a7ae-4c95-b0f5-c9c114d3c975" />
+
 
 5. Memory Workload Analysis
 <img width="1828" height="1108" alt="image" src="https://github.com/user-attachments/assets/48f349e5-2a3a-48c4-9373-0a51bda7e1e9" />
+  
+6.  GPU Speed Of Light Throughput - Floating Point Operations Roofline
+<img width="1904" height="1138" alt="image" src="https://github.com/user-attachments/assets/1f26f6f3-afe5-428d-b455-87ac8b36e0db" />
 
-6. Memory Workload Analysis
-<img width="1828" height="1108" alt="image" src="https://github.com/user-attachments/assets/584c2406-ea4b-4bc0-ac6e-7c75776e99ed" />
+7.  GPU Speed Of Light Throughput - Floating Point Operations Roofline (Single Precision)
+<img width="1904" height="1138" alt="image" src="https://github.com/user-attachments/assets/a9481d46-a767-4701-82c2-1f82a0773521" />
 
-7. Memory Workload Analysis
-<img width="1828" height="1108" alt="image" src="https://github.com/user-attachments/assets/f9b87551-f8f6-44dc-8654-797233a24adc" />
+8. GPU Speed Of Light Throughput - Arithmetic Intensity [OP/byte]
+<img width="1904" height="1138" alt="image" src="https://github.com/user-attachments/assets/83fbabff-d5ea-49c8-afb7-2be80ff8ecb5" />
 
-8. Memory Workload Analysis
-<img width="1828" height="1108" alt="image" src="https://github.com/user-attachments/assets/cd8c561b-e81e-4d55-a4d0-c459b761f54d" />
+9. GPU Speed Of Light Throughput - Arithmetic Intensity [OP/byte]
+<img width="1904" height="1138" alt="image" src="https://github.com/user-attachments/assets/60a00cce-53d1-49d7-9b3e-552a9096ac4a" />
+
+
+10. Compute Workload Analysis
+<img width="1904" height="1138" alt="image" src="https://github.com/user-attachments/assets/a60c114b-ae07-4c2f-b7c7-961e0788f571" />
+
+11. Compute Workload Analysis
+<img width="1904" height="1138" alt="image" src="https://github.com/user-attachments/assets/fb7d12d1-e1ee-4a32-847f-566acc909817" />
+
+12. Memory Workload Analysis
+<img width="1904" height="1138" alt="image" src="https://github.com/user-attachments/assets/5750aee1-52f8-4aa4-bd6a-9c0c260bfb31" />
+
+
+8. Memory Workload Analysis - Memory Chart
+<img width="1904" height="1138" alt="image" src="https://github.com/user-attachments/assets/f8d3d683-d503-4322-9726-bc6175fee41e" />
+
 
 9. Scheduler Statistics
 <img width="1828" height="1108" alt="image" src="https://github.com/user-attachments/assets/d5ea44b9-c897-4c49-ae37-2eb45d7593cc" />
