@@ -48,7 +48,6 @@ kernel executions.
 Understanding the relationship between the matrix working-set size and L2 cache capacity is essential 
 for analyzing cache reuse, DRAM traffic, and kernel performance.
    
-
 Since the transpose kernel uses FP32 (float), each matrix element occupies 4 bytes. 
 The combined input and output working-set size is:
 Working Set = 2 *  W *  H * 4
@@ -58,7 +57,6 @@ Matrix size   Input     Output   Working set    Relative to L2
 4096 × 2048   32 MiB    32 MiB   64 MiB         100%
 4096 × 4096   64 MiB    64 MiB   128 MiB        200%
 
-   
 8.3 — Experimental Methodology
 The two Nsight Compute profiling configurations.
 Configuration     Nsight Compute option       Behavior
@@ -186,6 +184,7 @@ Verification: PASSED
 ==PROF== Disconnected from process 64717
 ==PROF== Report: /home/chialan/cuda-learning/chatgpt_recomm/01_matrix_transpose/profiling/ncu/padded_2048x2048_warm.ncu-rep
 
+ncu-ui profiling/ncu/padded_2048x2048_warm.ncu-rep
 2048 × 2048 warm-cache result:
 Parameter                       Value
 Combined working set            32 MiB
