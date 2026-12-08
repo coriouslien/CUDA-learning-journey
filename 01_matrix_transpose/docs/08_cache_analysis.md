@@ -27,7 +27,6 @@ the performance of a memory-bound CUDA kernel.
 
 8.2 Hardware and L2 Cache Capacity
 This experiment is conducted on an NVIDIA GeForce RTX 5080 GPU based on the Blackwell architecture.
-## 8.2 Hardware and L2 Cache Capacity
 
 This experiment is conducted on an NVIDIA GeForce RTX 5080 GPU based on the Blackwell architecture.
 </pre>
