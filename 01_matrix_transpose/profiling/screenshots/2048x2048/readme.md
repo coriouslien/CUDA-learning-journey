@@ -1,6 +1,6 @@
 <pre>
 Matrix 2048 x 2048 configuration, cold-cache vs. warm-cache
-  
+1. Executive summary  
 Cold-cache duration    Warm-cache duration
 20.48 µs               11.14 µs
 Execution speedup      Runtime reduction
@@ -43,5 +43,45 @@ L2 Cache                           L2 Cache
   <strong>|</strong>                                   |
   <strong>V</strong>                                   V
 <strong>DRAM</strong>                                DRAM
-  
+Primary pressure: off-chip         Primary pressure: on-chip L2
+device memory.                     memory system.   
+
+This transition from DRAM-dominated execution to L2-dominated execution.
+2. Hardware and software environment
+The Session(see screenshot in Profiling_Warnings_information.md) tab establishes 
+the environment in which the performance measurements were collected.
+
+2.1 Hardware configuration
+The following information comes from the Nsight Compute Session and Device Attributes
+screenshots.
+Hardware attribute                        Value
+GPU                                       NVIDIA GeForce RTX 5080
+Architecture                              Blackwell
+Compute capability                        12.0
+Compilation target                        sm_120
+Streaming Multiprocessors (SMs)           84
+Texture Processing Clusters (TPCs)        42
+Warp schedulers per SM                    4
+Total warp schedulers                     336
+Warp size                                 32 threads
+Maximum threads per block                 1,024
+Maximum resident threads per SM           1,536
+Maximum resident warps per SM             48
+Maximum warps per scheduler               12
+Maximum resident blocks per SM            24
+Registers per SM                          65,536
+Maximum registers per thread              255
+Maximum shared memory per SM              100 KiB
+Default maximum shared memory per block	  48 KiB
+Opt-in maximum shared memory per block	  99 KiB
+Driver-reserved shared memory per block	  1 KiB
+L2 cache capacity	                        64 MiB
+Maximum persisting L2 cache size	        40 MiB
+L2 slices                                 32
+Framebuffer partitions                    4
+Global memory bus width                   256 bits
+Maximum reported GPU clock                2.64 GHz
+Asynchronous copy engines                 2
+Tensor map access supported               Yes
+Thread block cluster launch supported     Yes
 </pre> 
