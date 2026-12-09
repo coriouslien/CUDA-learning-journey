@@ -84,53 +84,81 @@ Reset for next report
 <img width="1904" height="1138" alt="image" src="https://github.com/user-attachments/assets/fb7d12d1-e1ee-4a32-847f-566acc909817" />
 
 12. Memory Workload Analysis
-<img width="1904" height="1138" alt="image" src="https://github.com/user-attachments/assets/5750aee1-52f8-4aa4-bd6a-9c0c260bfb31" />
+<img width="1904" height="1138" alt="image" src="https://github.com/user-attachments/assets/3ea7b761-6831-4497-97ff-f9c6b0c1b983" />
+
+13. Memory Workload Analysis - Memory Chart
+<img width="1904" height="1138" alt="image" src="https://github.com/user-attachments/assets/9f0b92c0-217f-44ce-99f0-efd71c5a34da" />
+
+14. Memory Workload Analysis - Memory Chart & Shared Memory
+<img width="1904" height="1138" alt="image" src="https://github.com/user-attachments/assets/f7ad4dfc-db21-4b22-916e-88605d3e6736" />
+
+15. Memory Workload Analysis - L1/TEX Cache
+<img width="1904" height="1138" alt="image" src="https://github.com/user-attachments/assets/f33b9404-3870-4eb5-ab55-b8a9671ed561" />
+
+16. Memory Workload Analysis - L1/TEX Cache & L2 Cache
+<img width="1904" height="1138" alt="image" src="https://github.com/user-attachments/assets/334931ae-7b25-4762-9285-0cb328cc9e43" />
+
+17. Memory Workload Analysis - L2 Cache Eviction Policies & Device Memory
+<img width="1920" height="766" alt="image" src="https://github.com/user-attachments/assets/43fc887b-62e0-4126-a3f3-bb3f65a14a42" />
+
+18. Launch Statistics
+<img width="1909" height="930" alt="image" src="https://github.com/user-attachments/assets/ee9f6b5e-308b-4b4f-84bf-2b138ea7893a" />
+
+19. Occupancy 
+<img width="1909" height="930" alt="image" src="https://github.com/user-attachments/assets/ccb67c57-d53f-421f-ad68-2ea3fb966f99" />
+
+20. Occupancy -  Impact of Varying Register Count Per Thread (Register Per Thread)
+<img width="1911" height="1152" alt="image" src="https://github.com/user-attachments/assets/6b1cc4c1-417d-4d1b-809b-f6d5cdd7c191" />
+
+21. Occupancy -  Impact of Varying Block Size
+<img width="1929" height="780" alt="image" src="https://github.com/user-attachments/assets/ea8aed16-42ac-4488-b435-59c273de0862" />
+
+22. Occupancy - Impact of Varying Shared Memory Usage Per Block
+<img width="1907" height="823" alt="image" src="https://github.com/user-attachments/assets/70d46ba4-9edc-4be2-ba99-662a8ff1f0ea" />
+
+23. Occupancy - Impact of Varying Block Barriers
+<img width="1907" height="779" alt="image" src="https://github.com/user-attachments/assets/db059209-25f5-4acf-8845-0eae752b78bf" />
+
+24. Occupancy - Impact of Varying Cluster Size
+<img width="1915" height="727" alt="image" src="https://github.com/user-attachments/assets/80a6ebaa-9796-4ad8-bd27-f3aee5abe251" />
+
+25. Occupancy - Impact of Varying Register Count Per Thread & Impact of Varying Block Size
+<img width="1907" height="1109" alt="image" src="https://github.com/user-attachments/assets/ff8cb3db-11de-4584-89ae-4aff8105d066" />
+
+26. Occupancy - Impact of Varying Shared Memory Usage Per Block & Impact of Varying Block Barriers
+<img width="1907" height="1109" alt="image" src="https://github.com/user-attachments/assets/ac95f065-c089-439f-b313-b6c2942e6be7" />
+
+27. Occupancy - Impact of Varying Cluster Size
+<img width="1904" height="699" alt="image" src="https://github.com/user-attachments/assets/9e96e844-d2ee-4cd1-a11f-57ccde032538" />
+
+28.  Scheduler Statistics
+<img width="1904" height="1143" alt="image" src="https://github.com/user-attachments/assets/45f7c430-ccaf-4fba-b7b5-3f5456467b7c" />
+
+29. Scheduler Statistics - Warp Per Scheduler
+<img width="1904" height="1143" alt="image" src="https://github.com/user-attachments/assets/8257a312-0428-4188-aa98-74ebadda2d3f" />
 
 
-8. Memory Workload Analysis - Memory Chart
-<img width="1904" height="1138" alt="image" src="https://github.com/user-attachments/assets/f8d3d683-d503-4322-9726-bc6175fee41e" />
+30. Warp State Statistics 
+<img width="1904" height="1143" alt="image" src="https://github.com/user-attachments/assets/29dd9e60-5ee7-45c0-9162-e3a41b6937ee" />
+
+31. Warp State Statistics - Warp State (All Cycles)
+<img width="1904" height="1143" alt="image" src="https://github.com/user-attachments/assets/e0226e7e-0f15-4257-a33a-b99239a5771f" />
+
+32. Warp State Statistics - Warp State (All Cycles)
+<img width="1904" height="1143" alt="image" src="https://github.com/user-attachments/assets/f7ff1c07-8c89-43ca-b8b0-0287a8edd2c7" />
+
+33. Instruction Statistics
+<img width="1904" height="1143" alt="image" src="https://github.com/user-attachments/assets/aa7fff3c-7ecf-4c9c-810c-73c49b1464db" />
+
+34.Instruction Statistics - Executed Instruction Categories
+<img width="1904" height="1143" alt="image" src="https://github.com/user-attachments/assets/f0df660d-7efa-407c-8553-fc430f08192f" />
+
+35.  GPU and Memory Workload Distribution
+<img width="1903" height="825" alt="image" src="https://github.com/user-attachments/assets/8b21b0df-710b-4214-afec-ce8cd1dc65e3" />
+
+36. Source Counters
+<img width="1880" height="457" alt="image" src="https://github.com/user-attachments/assets/cfbde0cb-0f66-46d1-ad79-b330c140a624" />
 
 
-9. Scheduler Statistics
-<img width="1828" height="1108" alt="image" src="https://github.com/user-attachments/assets/d5ea44b9-c897-4c49-ae37-2eb45d7593cc" />
-
-10. Scheduler Statistics
-<img width="1828" height="1108" alt="image" src="https://github.com/user-attachments/assets/2dd322eb-5930-4113-afac-7c3f1bab0636" />
-
-11. Warp State Statistics
-<img width="1828" height="1108" alt="image" src="https://github.com/user-attachments/assets/cab07cb1-b55b-44b7-bb85-08e782de99b8" />
-
-12. Warp State Statistics
-<img width="1828" height="1108" alt="image" src="https://github.com/user-attachments/assets/6d3eba2a-1e07-4292-9acb-5b441d949ce2" />
-
-13. Warp State Statistics
-<img width="1828" height="1108" alt="image" src="https://github.com/user-attachments/assets/f87c9251-fdd5-42b6-a10b-ba8ba47c7c8d" />
-
-14. Instruction Statistics
-<img width="1828" height="1108" alt="image" src="https://github.com/user-attachments/assets/c906bbd1-5ce5-40f3-996d-bf12287d0476" />
-
-15. Instruction Statistics
-<img width="1828" height="1108" alt="image" src="https://github.com/user-attachments/assets/78dd0851-796d-403f-8281-cb775669ed02" />
-
-16. Launch Statistics
-<img width="1828" height="1108" alt="image" src="https://github.com/user-attachments/assets/5c522585-97ed-4e4d-8def-d5a617ac0dff" />
-
-17. Occupancy
-<img width="1828" height="1108" alt="image" src="https://github.com/user-attachments/assets/4b7f1f54-dd2d-4d8b-869d-50c8b0d07b43" />
-
-18. Occupancy
-<img width="1828" height="1108" alt="image" src="https://github.com/user-attachments/assets/e72be090-a579-45a9-a127-ddb9c941512d" />
-
-19. Occupancy
-<img width="1828" height="1108" alt="image" src="https://github.com/user-attachments/assets/753b69c2-a74a-4394-ab0f-d1bbf43933cb" />
-
-20. Occupancy
-<img width="1828" height="1108" alt="image" src="https://github.com/user-attachments/assets/c88e1e4e-9661-4eec-9323-b1d85f3bee09" />
-
-21. Occupancy
-<img width="1828" height="1108" alt="image" src="https://github.com/user-attachments/assets/acea50d1-5235-4e14-9118-400c57b7da66" />
-
-22. Occupancy
-<img width="1828" height="1108" alt="image" src="https://github.com/user-attachments/assets/0da40fc3-64a1-4f8a-8592-419d5a88297b" />
 
 </pre>
