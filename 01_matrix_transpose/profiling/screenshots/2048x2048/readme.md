@@ -87,7 +87,7 @@ Thread block cluster launch supported     Yes
 
 2.2 Understanding the RTX 5080 execution hierarchy
 RTX 5080 - 84 SMs
-<strong>=</strong> = = = = = = = = = = = = =
+<h1><b>=</b></h1><h1> = = = = = = = = = = = = =
 = = = = = = = = = = = = = =
 = = = = = = = = = = = = = =
 = = = = = = = = = = = = = =
