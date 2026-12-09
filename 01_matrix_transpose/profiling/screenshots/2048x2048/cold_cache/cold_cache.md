@@ -1,12 +1,35 @@
 
 <pre>
-1 GPU Speed Of Light Throughput
+1. GPU Speed Of Light Throughput
 2. GPU Speed Of Light Throughput - Compute Throughput Breakdown & Memory Throughput Breakdown
 3. GPU Speed Of Light Throughput - Compute Throughput Breakdown & Memory Through Breakdown
 4. GPU Speed Of Light Throughput - Floating Point Operations Roofline
 5. GPU Speed Of Light Throughput - Floating Point Operations Roofline (Single Precision)
 6. GPU Speed Of Light Throughput - Arithmetic Intensity [OP/byte]
 7. GPU Speed Of Light Throughput - Arithmetic Intensity [OP/byte]
+8. Compute Workload Analysis
+9. Compute Workload Analysis
+10. Memory Workload Analysis - Memory Chat
+11. Memory Workload Analysis - Memory Chat
+12. Memory Workload Analysis - Shared Memory & L1/TEX Cache
+13. Memory Workload Analysis - L1/TEX Cache
+14. Memory Workload Analysis - L2 Cache & L2 Cache Eviction Policies
+15. Memory Workload Analysis - Device Memory
+16. Launch Statistics
+17. Occupancy & Impact of Varying Register Count Per Thread (Register Per Thread)
+18. Occupancy - Impact of Varying Block Size
+19. Occupancy - Impact of Varying Shared Memory Usage Per Block
+20. Occupancy - Impact of Varying Block Barriers
+21. Occupancy - Impact of Varying Cluster Size
+22. Scheduler Statistics
+22. Scheduler Statistics - Warps Per Scheduler
+23. Warp State Statistics
+24. Warp State Statistics - Warp State (All Cycles)
+25. Warp State Statistics - Warp State (All Cycles)
+26. Instruction Statistics
+27. Insstruction Statistics - Executed Instruction Categories
+28. GPU and Memory Workload Distribution
+29. Source Counters
 
 02_memory_workload_summary.png
 03_memory_chart.png
