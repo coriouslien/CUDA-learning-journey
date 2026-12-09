@@ -75,8 +75,8 @@ Maximum shared memory per SM              100 KiB
 Default maximum shared memory per block	  48 KiB
 Opt-in maximum shared memory per block	  99 KiB
 Driver-reserved shared memory per block	  1 KiB
-L2 cache capacity	                        64 MiB
-Maximum persisting L2 cache size	        40 MiB
+L2 cache capacity                         64 MiB
+Maximum persisting L2 cache size          40 MiB
 L2 slices                                 32
 Framebuffer partitions                    4
 Global memory bus width                   256 bits
@@ -84,4 +84,14 @@ Maximum reported GPU clock                2.64 GHz
 Asynchronous copy engines                 2
 Tensor map access supported               Yes
 Thread block cluster launch supported     Yes
+
+2.2 Understanding the RTX 5080 execution hierarchy
+RTX 5080 - 84 SMs
+<strong>=</strong> = = = = = = = = = = = = =
+= = = = = = = = = = = = = =
+= = = = = = = = = = = = = =
+= = = = = = = = = = = = = =
+= = = = = = = = = = = = = =
+= = = = = = = = = = = = = =
+          
 </pre> 
