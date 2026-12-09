@@ -1,5 +1,4 @@
 <pre>
-1. Summary - Prioritized Rules
 
 1. Summary - Prioritized Rules
 <img width="1905" height="773" alt="image" src="https://github.com/user-attachments/assets/1482be5c-8f5b-4ee9-9e96-5a4b8eb102a1" />
