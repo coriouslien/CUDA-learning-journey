@@ -4,8 +4,8 @@
 1. Summary - Prioritized Rules
 <img width="1905" height="773" alt="image" src="https://github.com/user-attachments/assets/1482be5c-8f5b-4ee9-9e96-5a4b8eb102a1" />
 Long Scoreboard Stalls: 
-Estimated Speedup: 13.06%
-Average Long Scoreboard: 44.4918 cycles
+Estimated Speedup: 11.23%
+Average Long Scoreboard: 28.2048 cycles
 See the screenshot below, in Warp State Statistics 
 
 Session information - Launch Settings & Session Info & processes:
@@ -32,5 +32,19 @@ Session information - Device Attributes
 <img width="1924" height="1147" alt="image" src="https://github.com/user-attachments/assets/8c0806c3-8292-4351-a253-b29529392859" />
   
 Session information - Device Attributes
+<img width="1924" height="1147" alt="image" src="https://github.com/user-attachments/assets/b843e80c-92c4-4770-affa-46ec8f18f3f6" />
+
+performance recommendation:
+- GPU Speed Of Light Throughput
+<img width="1905" height="159" alt="image" src="https://github.com/user-attachments/assets/97934c70-6188-4954-9db0-39441b72ce5e" />
+
+- Compute Workload Analysis
+<img width="1915" height="208" alt="image" src="https://github.com/user-attachments/assets/bc3ba6c7-02c8-4ec0-960d-b10f25cbf8f5" />
+
+- Scheduler Statistics
+<img width="1915" height="309" alt="image" src="https://github.com/user-attachments/assets/3168a8c2-38b0-46de-ba4c-7add952a18ea" />
+
+- Warp State Statistics
+<img width="1915" height="309" alt="image" src="https://github.com/user-attachments/assets/3b8ce5f2-777e-4d19-9a51-b3e50f2b94a0" />
 
 </pre>
