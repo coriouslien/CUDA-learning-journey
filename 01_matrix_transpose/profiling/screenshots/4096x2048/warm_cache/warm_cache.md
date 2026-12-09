@@ -93,7 +93,7 @@
 <img width="1929" height="723" alt="image" src="https://github.com/user-attachments/assets/bbc73c15-c500-4a75-bd77-a993f53a74c0" />
 
 22. Scheduler Statistics
-<img width="1929" height="1157" alt="image" src="https://github.com/user-attachments/assets/23d7cc02-0c9c-49a1-9cb9-fbdfc3005fab" />
+<img width="1907" height="1143" alt="image" src="https://github.com/user-attachments/assets/6c38cb45-2244-4f24-ab54-f00d32356448" />
 
 22. Scheduler Statistics - Warps Per Scheduler
 <img width="1908" height="949" alt="image" src="https://github.com/user-attachments/assets/f8dc1598-3f25-48ea-82a9-848a2900c49d" />
