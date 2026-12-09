@@ -93,5 +93,79 @@ RTX 5080 - 84 SMs
 = = = = = = = = = = = = = =
 = = = = = = = = = = = = = =
 = = = = = = = = = = = = = =
-          
+Total 84 SMs
+
+One Streaming Multiprocessor
+SMSP 0      SMSP 1      SMSP 2      SMSP 3
+Scheduler   Scheduler   Scheduler   Scheduler
+= = = =     = = = =     = = = =     = = = =
+= = = =     = = = =     = = = =     = = = =
+= = = =     = = = =     = = = =     = = = =
+= = = =     = = = =     = = = =     = = = =
+12 Warps    12 Warps    12 Warps    12 Warps
+
+Shared memory/L1 resources
+Conceptual execution hierarchy. This is not a physical chip floor plan.
+336                    4,032                      129,024
+Warp schedulers        Maximum resident warps     Maximum resident threads
+
+84 SMs * 4 warp schedule per SM =336 schedulers
+
+84 SMs 48 Warp per SM = 4,032 warps
+
+4,032 warp * 32 threads = 129,024 threads
+
+Resident threads are not necessarily executing threads. A resident warp can be waiting 
+for memory, synchronization, an execution pipeline, or an instruction dependency.
+This distinction will become particularly important when we analyze Scheduler Statistics.
+
+2.3 Software configuration
+Software attribute                         Value
+Operating system                           Ubuntu 24.04 Linux
+Host architecture                          x86-64
+Host CPU reported by profiler              AMD Ryzen 9 9900X
+Reported CUDA version                      13.2
+Nsight Compute                             2025.2.1.0
+PerfWorks                                  0.1.0
+Programming language                       CUDA C++
+Profiling date                             December 3, 2026
+
+3. Experimental methodology — cold cache and warm cache
+The Session screenshots confirm that the two reports were collected with the correct 
+cache-control settings.
+3.1 Cold-cache profiling
+The visible portion of your command line is equivalent to:
+ncu --set full \
+    --cache-control all \
+    --launch-skip 10 \
+    --launch-count 1 \
+...
+Report:
+padded_2048x2048_cold.ncu-rep
+3.2 Warm-cache profiling
+ncu --set full \
+    --cache-control none \
+    --launch-skip 10 \
+    --launch-count 1 \
+...
+Report:
+padded_2048x2048_warm.ncu-rep
+
+3.3 Explanation of each profiling option
+Option                  Purpose
+--set full              Collects an extensive set of profiling sections and metrics
+--cache-control all     Flushes GPU caches before profiling replay iterations
+--cache-control none    Disables profiler-controlled cache flushing
+--launch-skip 10        Skips the first ten applicable kernel launches
+--launch-count 1        Limits profiling to one applicable kernel launch
+
+Nsight Compute may execute a kernel multiple times internally to collect counters 
+that cannot be measured simultaneously. This process is known as kernel replay. 
+Therefore, --launch-count 1 does not necessarily mean that the GPU executes the 
+kernel only once during the entire profiling session.
+3.4 What exactly is cold cache?
+Cold cache means that the relevant data is not already resident in cache at the beginning of the measured operation, or that cache flushing is used to establish such a condition.
+
+In your experiment:
+--cache-control all
 </pre> 
