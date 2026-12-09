@@ -40,8 +40,8 @@ L1/TEX                             L1/TEX
   |                                   |
   V                                   V
 L2 Cache                           L2 Cache
-  __|__                                   |
-  __V__                                   V
+  <b>|</b>                                   |
+  <b>V</b>                                   V
 __DRAM__                                DRAM
   
 </pre> 
