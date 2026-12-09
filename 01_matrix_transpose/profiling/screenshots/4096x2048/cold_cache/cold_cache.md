@@ -83,10 +83,12 @@
 28. Instruction Statistics - Executed Instruction Categories
 <img width="1925" height="1155" alt="image" src="https://github.com/user-attachments/assets/8a404727-9369-4382-bc99-86a3c77654c4" />
 
-29.
+29. GPU and Memory Workload Distribution
  <img width="1923" height="857" alt="image" src="https://github.com/user-attachments/assets/1e26de13-1be7-46df-a0a8-82edfead940c" />
 
-30.
+30. Source Counters
+<img width="1906" height="463" alt="image" src="https://github.com/user-attachments/assets/05009aa4-f73f-494c-8f0e-1db30d84ed76" />
+
   
 
 </pre>
