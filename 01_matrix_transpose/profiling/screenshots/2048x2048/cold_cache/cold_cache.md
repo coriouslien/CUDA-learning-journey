@@ -28,14 +28,10 @@
 25. Warp State Statistics - Warp State (All Cycles)
 26. Instruction Statistics
 27. Instruction Statistics - Executed Instruction Categories
+27.1 Instruction Statistics - Executed Instruction Mix
+27.2 Instruction Statistics - Executed Instruction Mix
 28. GPU and Memory Workload Distribution
 29. Source Counters
-
-02_memory_workload_summary.png
-03_memory_chart.png
-04_l2_cache_table.png
-05_dram_table.png
-06_shared_memory_table.png
 
 1. GPU Speed Of Light Throughput
 <img width="1922" height="1129" alt="image" src="https://github.com/user-attachments/assets/abd10338-d58e-4e42-a8f1-e0195b34288d" />
@@ -125,6 +121,12 @@
 27. Instruction Statistics - Executed Instruction Categories
 <img width="1910" height="1138" alt="image" src="https://github.com/user-attachments/assets/b7d922d4-4334-44b1-9587-89bf51d43d25" />
 
+27.1 Instruction Statistics - Executed Instruction Mix
+<img width="1922" height="1162" alt="image" src="https://github.com/user-attachments/assets/2104dd24-ef95-4e6d-93e8-b6d864b48d8b" />
+
+27.2 Instruction Statistics - Executed Instruction Mix
+ <img width="1922" height="1162" alt="image" src="https://github.com/user-attachments/assets/c989fed5-355d-475d-ba6d-6de65dc22de7" />
+ 
 28. GPU and Memory Workload Distribution
 <img width="1921" height="832" alt="image" src="https://github.com/user-attachments/assets/dee2afe6-b238-4852-840a-207c6c222521" />
 
