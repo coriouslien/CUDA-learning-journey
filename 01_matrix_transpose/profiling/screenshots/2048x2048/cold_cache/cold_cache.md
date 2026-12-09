@@ -1,6 +1,13 @@
 
 <pre>
-01_gpu_speed_of_light.png
+1 GPU Speed Of Light Throughput
+2. GPU Speed Of Light Throughput - Compute Throughput Breakdown & Memory Throughput Breakdown
+3. GPU Speed Of Light Throughput - Compute Throughput Breakdown & Memory Through Breakdown
+4. GPU Speed Of Light Throughput - Floating Point Operations Roofline
+5. GPU Speed Of Light Throughput - Floating Point Operations Roofline (Single Precision)
+6. GPU Speed Of Light Throughput - Arithmetic Intensity [OP/byte]
+7. GPU Speed Of Light Throughput - Arithmetic Intensity [OP/byte]
+
 02_memory_workload_summary.png
 03_memory_chart.png
 04_l2_cache_table.png
@@ -24,7 +31,6 @@
 
 6. GPU Speed Of Light Throughput - Arithmetic Intensity [OP/byte]
 <img width="1922" height="1129" alt="image" src="https://github.com/user-attachments/assets/e7b4ec8c-bd8e-4ec7-b8d4-2198d3c27a94" />
-
 
 7. GPU Speed Of Light Throughput - Arithmetic Intensity [OP/byte]
 <img width="1922" height="1129" alt="image" src="https://github.com/user-attachments/assets/fe37d0f8-a178-414c-bbed-a8e021c72e79" />
