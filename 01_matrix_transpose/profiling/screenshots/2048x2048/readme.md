@@ -40,8 +40,8 @@ L1/TEX                             L1/TEX
   |                                   |
   V                                   V
 L2 Cache                           L2 Cache
-  <b>|</b>                                   <sub>|</sub>
-  <b>V</b>                                   <sub>V</sub>
-<b>DRAM</b>                                <sub>DRAM</sub>
+  <strong>|</strong>                                   |
+  <strong>V</strong>                                   V
+<strong>DRAM</strong>                                DRAM
   
 </pre> 
