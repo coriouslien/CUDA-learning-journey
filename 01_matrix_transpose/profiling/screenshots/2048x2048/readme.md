@@ -487,4 +487,51 @@ configuration.
 L2: Xbar2lts Cycles Active = 84.64%
 The names indicate traffic activity from the interconnect or crossbar toward the L2 slices.
 Conceptually:
+SM0       SM1       SM2       SM3       SM4       SM...
+ |         |         |         |         |         |
+----------On-Chip interconnect / crossbar------------
+ |         |         |         |         |         |
+ V         V         V         V         V         V
+L2 slice  L2 slice  L2 slice  L2 slice  L2 slice  L2 slice
+0         1         2         3         4         ...
+          32 L2 slices reported by the device
+          
+The GPU contains many SMs that must send memory requests through an on-chip 
+communication network.
+
+Even if all requested data is resident in L2, those requests still consume 
+interconnect bandwidth, cache lookup resources, and data-transfer capacity.
+
+This explains why a high L2 hit rate does not make memory access instantaneous.
+
+The warm-cache Xbar2lts metric suggests strong pressure on this path. 
+It does not establish that the physical L2 data-array bandwidth alone is 
+saturated.
+
+The T and D metric families describe internal tag/data-related activity. 
+I would not attempt to reverse-engineer their exact Blackwell implementation 
+from these abbreviated names alone; their metric descriptions in the Raw or 
+Metric Details view are the appropriate source for finer architectural 
+interpretation.
+7. Roofline analysis
+7.1 What is the Roofline Model?
+The Roofline Model relates arithmetic performance to arithmetic intensity and 
+memory bandwidth.
+
+Arithmetic intensity is commonly defined as:
+AI=Floating-point operations / Bytes transferred
+The classical performance model is:
+P = min(P_peak,BW x AI)
+Where:
+Symbol    Definition
+P         Attainable floating-point performance
+P_peak    Peak floating-point compute performance
+BW        Memory bandwidth
+AI        Arithmetic intensity
+Inline math: $\text{ref}[x \times \text{height} + y] = \text{in}[y \times \text{width} + x]$
+
+Display block:
+$$
+\text{gridDim} = \left( \left\lceil \frac{\text{width}}{\text{TILE\_DIM}} \right\rceil,\; \left\lceil \frac{\text{height}}{\text{TILE\_DIM}} \right\rceil,\; 1 \right)
+$$
 </pre> 
