@@ -27,7 +27,7 @@
 24. Warp State Statistics - Warp State (All Cycles)
 25. Warp State Statistics - Warp State (All Cycles)
 26. Instruction Statistics
-27. Insstruction Statistics - Executed Instruction Categories
+27. Instruction Statistics - Executed Instruction Categories
 28. GPU and Memory Workload Distribution
 29. Source Counters
 
@@ -122,7 +122,7 @@
 26. Instruction Statistics
 <img width="1910" height="1138" alt="image" src="https://github.com/user-attachments/assets/9b263cd0-3669-4f15-9896-4e91e01b4a3a" />
 
-27. Insstruction Statistics - Executed Instruction Categories
+27. Instruction Statistics - Executed Instruction Categories
 <img width="1910" height="1138" alt="image" src="https://github.com/user-attachments/assets/b7d922d4-4334-44b1-9587-89bf51d43d25" />
 
 28. GPU and Memory Workload Distribution
