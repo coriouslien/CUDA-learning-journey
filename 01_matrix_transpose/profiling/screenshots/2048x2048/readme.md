@@ -166,6 +166,140 @@ kernel only once during the entire profiling session.
 3.4 What exactly is cold cache?
 Cold cache means that the relevant data is not already resident in cache at the beginning of the measured operation, or that cache flushing is used to establish such a condition.
 
-In your experiment:
+In the experiment:
 --cache-control all
+The profiler flushes the caches before the relevant replay passes.
+Consequently, when the kernel requests the input matrix, most of the input data must 
+be fetched from device DRAM.
+3.5 What exactly is warm cache?
+Warm cache means that previously accessed data remains available in the cache hierarchy
+when it is accessed again.
+--cache-control none
+This setting does not actively warm up the cache. It simply prevents Nsight Compute 
+from deliberately flushing it.
+Previous kernel executions and profiling replay passes can leave data resident in 
+cache.
+
+The measured L2 hit rate of 99.91% and the extremely small amount of DRAM traffic 
+confirm that the warm-cache report represents a highly cache-resident workload.
+
+Important: --cache-control is a profiler option, not a CUDA compiler option. It 
+belongs in the ncu command line, not in CMakeLists.txt.
+3.6 What remains unchanged between the experiments?
+Property                       Same in both reports?
+Matrix dimensions              Yes
+Kernel implementation          Yes
+Thread block dimensions        Yes
+Grid dimensions                Yes
+Registers per thread           Yes
+Shared memory allocation       Yes
+Executed instruction count     Yes
+Logical global memory accesses Yes
+Cache-control setting          No
+Actual memory traffic to DRAM  No
+Execution duration             No
+
+This is a useful controlled experiment because it isolates the effects of cache 
+behavior reasonably well.
+
+It is not perfectly controlled: GPU frequencies differ slightly, and replay can affect
+cache contents and individual counter measurements. T
+
+4. Understanding the kernel's computational workload
+4.1 Matrix size
+The matrix contains:
+2048 * 2048=4,194,304
+
+Each element is a single-precision float:
+sizeof(float) = 4 bytes
+
+The input matrix occupies:
+4,194,304 * 4 = 16,777,216 bytes
+          
+The output matrix occupies the same amount.
+Allocation          Bytes         Decimal MB         Binary MiB
+Input matrix        16,777,216    16.777216          16
+Output matrix       16,777,216    16.777216          16
+Total               33,554,432    33.554432          32
+MB and MiB are different units:
+MB=1,000,000 bytes
+MiB=1,048,576 bytes
+This explains why the Nsight Compute Memory Chart displays approximately 16.78 MB, 
+even though the matrix occupies exactly 16 MiB.
+4.2 Why the entire working set can fit in L2
+The GPU has 64 MiB of L2 cache, while the combined matrix allocations occupy 32 MiB.
+          
+L2 cache capacity ----------------------------------- 64 MiB
+Input 16MiB      Output 16MiB       32 MiB Remaining Capacity
+Nominal capacity comparison; this does not imply that CUDA reserves these exact 
+regions of L2.
+The working-set-to-cache-capacity ratio is:
+(32 / 64) * 100 = 50%
+
+This means that the input and output matrices can theoretically coexist in L2 
+without requiring the entire cache capacity.
+
+However, fitting into L2 does not guarantee a 100% hit rate. Cache associativity,
+replacement behavior, other GPU activity, and access patterns can still affect 
+residency.
+
+The actual warm-cache measurements provide the evidence that the working set is 
+largely resident.
+4.3 Kernel launch configuration
+The kernel uses:
+constexpr int TILE_DIM   = 32;
+constexpr int BLOCK_ROWS = 8;
+
+dim3 block(TILE_DIM, BLOCK_ROWS);
+dim3 grid(64, 64);
+Launch property                   Value
+Matrix                            2048 × 2048
+Tile dimensions                   32 × 32
+Block dimensions                  32 × 8 × 1
+Grid dimensions                   64 × 64 × 1
+Threads per block                 256
+Warps per block                   8
+Elements processed per block      1,024
+Elements processed per thread     4
+Total thread blocks               4,096
+Total launched threads            1,048,576
+Total launched warps              32,768
+Why does each thread process four elements?
+We use only 256 threads to process a 1,024-element tile.
+(32 * 32) / (32 * 8) = 4
+
+Each thread therefore processes four matrix elements.
+= = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = =
+= = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = =
+= = = = = <strong>=</strong> = = = = = = = = = = = = = = = = = = = = = = = = = =
+= = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = =
+= = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = =
+= = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = =
+= = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = =
+= = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = =
+= = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = =
+= = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = =
+= = = = = <strong>=</strong> = = = = = = = = = = = = = = = = = = = = = = = = = =
+= = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = =
+= = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = =
+= = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = =
+= = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = =
+= = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = =
+= = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = =
+= = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = =
+= = = = = <strong>=</strong> = = = = = = = = = = = = = = = = = = = = = = = = = =
+= = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = =
+= = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = =
+= = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = =
+= = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = =
+= = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = =
+= = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = =
+= = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = =
+= = = = = <strong>=</strong> = = = = = = = = = = = = = = = = = = = = = = = = = =
+= = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = =
+= = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = =
+= = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = =
+= = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = =
+= = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = =
+          32 x 32 elements
 </pre> 
