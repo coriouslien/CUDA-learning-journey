@@ -1,5 +1,39 @@
 <pre>
 1. GPU Speed Of Light Throughput
+2. GPU Speed Of Light Throughput - Compute Throughput Breakdown & Memory Throughput Breakdown
+3. GPU Speed Of Light Throughput - Compute Throughput Breakdown & Memory Throughput Breakdown
+4. GPU Speed Of Light Throughput - Floating Point Operations Roofline
+5. GPU Speed Of Light Throughput - Floating Point Operations Roofline (Single Precision)
+6. GPU Speed Of Light Throughput - Arithmetic Intensity [OP/byte]
+7. GPU Speed Of Light Throughput - Arithmetic Intensity [OP/byte]
+8. Compute Workload Analysis
+9.  Compute Workload Analysis 
+10. Memory Workload Analysis - Memory Chat
+11. Memory Workload Analysis - Memory Chat
+12. Memory Workload Analysis - Shared Memory & L1/TEX Cache
+13. Memory Workload Analysis - L1/TEX Cache
+14. Memory Workload Analysis - L2 Cache & L2 Cache Eviction Policies
+15. Memory Workload Analysis - Device Memory
+16. Launch Statistics
+17. Occupancy & Impact of Varying Register Count Per Thread (Register Per Thread)
+18. Occupancy - Impact of Varying Block Size
+19. Occupancy - Impact of Varying Shared Memory Usage Per Block
+20. Occupancy - Impact of Varying Block Barriers
+21. Occupancy - Impact of Varying Cluster Size
+22. Scheduler Statistics
+23. Scheduler Statistics - Warps Per Scheduler
+24. Warp State Statistics
+25. Warp State Statistics - Warp State (All Cycles)
+26. Warp State Statistics - Warp State (All Cycles)
+27. Instruction Statistics
+28. Instruction Statistics - Executed Instruction Categories
+28.1 Instruction Statistics - Executed Instruction Mix
+28.2 Instruction Statistics - Executed Instruction Mix
+29. GPU and Memory Workload Distribution
+30. Source Counters
+
+ 
+1. GPU Speed Of Light Throughput
 <img width="1917" height="1133" alt="image" src="https://github.com/user-attachments/assets/b0872b20-bd3f-4bec-80f2-1fc0a934a0d5" />
 
 2. GPU Speed Of Light Throughput - Compute Throughput Breakdown & Memory Throughput Breakdown
@@ -82,6 +116,12 @@
 
 28. Instruction Statistics - Executed Instruction Categories
 <img width="1925" height="1155" alt="image" src="https://github.com/user-attachments/assets/8a404727-9369-4382-bc99-86a3c77654c4" />
+
+28.1 Instruction Statistics - Executed Instruction Mix
+<img width="1922" height="1162" alt="image" src="https://github.com/user-attachments/assets/54a5ae53-5657-4a95-88ac-d3cd9a33de41" />
+
+28.2 Instruction Statistics - Executed Instruction Mix
+<img width="1922" height="1162" alt="image" src="https://github.com/user-attachments/assets/2813d04a-ff20-4307-bd8c-7a79d84ef811" />
 
 29. GPU and Memory Workload Distribution
  <img width="1923" height="857" alt="image" src="https://github.com/user-attachments/assets/1e26de13-1be7-46df-a0a8-82edfead940c" />
