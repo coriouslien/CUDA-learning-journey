@@ -302,4 +302,14 @@ Each thread therefore processes four matrix elements.
 = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = =
 = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = =
           32 x 32 elements
+The four <strong><ins>=</ins></strong> represent elements handled by thread (5, 2) at 
+rows 2, 10, 18 and 26 of a single tile.
+for (int j = 0; j < TILE_DIM; j += BLOCK_ROWS)
+{
+    if (x < width && y + j < height)
+    {
+        tile[threadIdx.y + j][threadIdx.x] =
+            input[(y + j) * width + x];
+    }
+}
 </pre> 
