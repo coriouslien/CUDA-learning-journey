@@ -1,11 +1,45 @@
 
 <pre>
-01_gpu_speed_of_light.png
-02_memory_workload_summary.png
-03_memory_chart.png
-04_l2_cache_table.png
-05_dram_table.png
-06_shared_memory_table.png
+1. GPU Speed Of Light Throughput 
+2. GPU Speed Of Light Throughput
+3. GPU Speed Of Light Throughput - Compute Throughput Breakdown
+4. GPU Speed Of Light Throughput -  Compute Throughput Breakdown
+5. Memory Workload Analysis
+6.  GPU Speed Of Light Throughput - Floating Point Operations Roofline
+7. GPU Speed Of Light Throughput - Floating Point Operations Roofline (Single Precision)
+8. GPU Speed Of Light Throughput - Arithmetic Intensity [OP/byte]
+9. GPU Speed Of Light Throughput - Arithmetic Intensity [OP/byte]
+10. Compute Workload Analysis
+11. Compute Workload Analysis
+12. Memory Workload Analysis
+13. Memory Workload Analysis - Memory Chart
+14. Memory Workload Analysis - Memory Chart & Shared Memory
+15. Memory Workload Analysis - L1/TEX Cache
+16. Memory Workload Analysis - L1/TEX Cache & L2 Cache
+17. Memory Workload Analysis - L2 Cache Eviction Policies & Device Memory
+18. Launch Statistics
+19. Occupancy 
+20. Occupancy -  Impact of Varying Register Count Per Thread (Register Per Thread)
+21. Occupancy -  Impact of Varying Block Size
+22. Occupancy - Impact of Varying Shared Memory Usage Per Block
+23. Occupancy - Impact of Varying Block Barriers
+24. Occupancy - Impact of Varying Cluster Size
+25. Occupancy - Impact of Varying Register Count Per Thread & Impact of Varying Block Size
+26. Occupancy - Impact of Varying Shared Memory Usage Per Block & Impact of Varying Block Barriers
+27. Occupancy - Impact of Varying Cluster Size
+28.  Scheduler Statistics
+29. Scheduler Statistics - Warp Per Scheduler
+30. Warp State Statistics 
+31. Warp State Statistics - Warp State (All Cycles)
+32. Warp State Statistics - Warp State (All Cycles)
+33. Instruction Statistics
+34.Instruction Statistics - Executed Instruction Categories
+34.1 Instruction Statistics - Executed Instruction Mix
+34.2 Instruction Statistics - Executed Instruction Mix
+35.  GPU and Memory Workload Distribution
+36. Source Counters
+
+  
 
 For each report, capture the following sections.
 Nsight Compute section	Priority	Purpose
@@ -105,7 +139,7 @@ Reset for next report
 <img width="1909" height="930" alt="image" src="https://github.com/user-attachments/assets/ee9f6b5e-308b-4b4f-84bf-2b138ea7893a" />
 
 19. Occupancy 
-<img width="1909" height="930" alt="image" src="https://github.com/user-attachments/assets/ccb67c57-d53f-421f-ad68-2ea3fb966f99" />
+<img width="1909" height="930" alt="image" src="https://34.1 Instruction Statistics - Executed Instruction Mixgithub.com/user-attachments/assets/ccb67c57-d53f-421f-ad68-2ea3fb966f99" />
 
 20. Occupancy -  Impact of Varying Register Count Per Thread (Register Per Thread)
 <img width="1911" height="1152" alt="image" src="https://github.com/user-attachments/assets/6b1cc4c1-417d-4d1b-809b-f6d5cdd7c191" />
@@ -153,6 +187,12 @@ Reset for next report
 34.Instruction Statistics - Executed Instruction Categories
 <img width="1904" height="1143" alt="image" src="https://github.com/user-attachments/assets/f0df660d-7efa-407c-8553-fc430f08192f" />
 
+34.1 Instruction Statistics - Executed Instruction Mix
+<img width="1922" height="1162" alt="image" src="https://github.com/user-attachments/assets/c70b0f64-72e0-47f4-8ff0-7ba9e63c7671" />
+
+34.2 Instruction Statistics - Executed Instruction Mix
+<img width="1922" height="1162" alt="image" src="https://github.com/user-attachments/assets/dc1e0a45-6dd9-488e-bfac-fb426e0b9e11" />
+  
 35.  GPU and Memory Workload Distribution
 <img width="1903" height="825" alt="image" src="https://github.com/user-attachments/assets/8b21b0df-710b-4214-afec-ce8cd1dc65e3" />
 
