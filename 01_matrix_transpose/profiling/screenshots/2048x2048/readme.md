@@ -312,4 +312,179 @@ for (int j = 0; j < TILE_DIM; j += BLOCK_ROWS)
             input[(y + j) * width + x];
     }
 }
+This technique is a form of thread coarsening: increasing the amount of work assigned 
+to each thread.
+
+Thread coarsening can amortize thread-level setup and indexing work, but it can 
+also increase register usage or reduce the number of independent threads available. 
+It is an optimization trade-off, not automatically beneficial in every kernel.
+5. GPU Speed of Light Throughput analysis
+This is one of the first sections, examine the profiling CUDA kernel.
+5.1 What is Speed of Light (SOL)?
+Speed of Light is Nsight Compute terminology for normalized hardware throughput 
+relative to a modeled peak sustainable performance level.
+
+It helps answer questions such as:
+- Is the workload primarily constrained by computation or memory?
+- Which hardware subsystem is under the most pressure?
+- Is the DRAM interface approaching its sustainable limit?
+- Is the L2 cache subsystem becoming the principal limitation?
+It does not mean that a percentage describes how much of the entire GPU is being used.
+5.2 Measured results
+Compute (SM) throughput:
+Cold Cache                30.03%
+Warm Cache                55.69%
+Memory throughput:
+Cold Cache                86.94%
+Warm Cache                84.64%
+L1/TEX cache throughput:
+Cold Cache                33.40%
+Warm Cache                65.57%
+L2 cache throughput:          
+Cold Cache                48.71%
+Warm Cache                84.64%
+DRAM throughput:
+Cold Cache                86.94%
+Warm Cache                0.04%       
+Each one is normalized against its respective hardware throughput limit, 
+not a common absolute bandwidth.
+Metric                      Cold        Warm
+Compute throughput          30.05%      55.69%
+Memory throughput           86.94%      84.64%
+L1/TEX throughput           33.40%      65.57%
+L2 throughput               48.71%      84.64%
+DRAM throughput             86.94%      0.04%
+Average SM active cycles    43,066.69   21,418.30
+DRAM frequency              14.74 GHz   14.77 GHz
+5.3 Cold-cache interpretation
+The cold-cache report contains:
+Compute Throughput: 30.05%
+Memory Throughput:  86.94%
+DRAM Throughput:    86.94%
+Notice that Memory Throughput and DRAM Throughput have the same value.
+The most highly utilized memory subsystem is DRAM.
+Furthermore, the cold-cache L2 hit rate is only 0.26%, indicating that the required 
+data generally cannot be serviced by an existing L2 cache entry.
+Conclusion: The cold-cache transpose is predominantly constrained by off-chip 
+memory traffic and associated memory dependencies.
+5.4 Warm-cache interpretation
+The warm-cache report contains:
+Compute Throughput: 55.69%
+Memory Throughput:  84.64%
+L2 Throughput:      84.64%
+DRAM Throughput:     0.04%
+Now the overall memory throughput matches L2 throughput rather than DRAM throughput.
+The kernel remains memory-intensive, but most of its global-memory accesses are 
+serviced by on-chip cache.
+
+This is an example of a bottleneck shift.
+Cache condition     Principal memory pressure
+Cold cache          DRAM
+Warm cache          L2 subsystem and its communication paths
+The algorithm has not changed. The hardware subsystem limiting its performance 
+has changed.
+5.5 Why does compute throughput increase without changing the computation?
+The executed instruction count is identical:
+I_cold = I_warm =2,719,744
+          
+However, the warm-cache execution completes in substantially less time.
+Instructions are therefore executed at a higher rate. Execution resources, 
+particularly the load/store and address-related pipelines, become more heavily utilized.
+
+This is why Compute Throughput increases from 30.05% to 55.69%.
+<b>The GPU is not performing more computational work. It is performing the 
+same work more rapidly.</b>
+5.6 Why are Memory Throughput and DRAM Throughput different?
+The high-level Memory Throughput metric considers multiple memory subsystem 
+throughput metrics. It is not simply DRAM bandwidth utilization.
+This is particularly important in the warm-cache report.
+
+There are two differently expressed metrics:
+GPU Speed of Light Memory Throughput: 84.64%
+Memory Workload Analysis Memory Throughput: 344.83 MB/s
+They are not contradictory.
+The first is a normalized throughput metric that reflects the heavily utilized 
+L2 subsystem. The second reports physical device-memory traffic per unit of time.
+
+We can have almost no DRAM traffic while the L2 subsystem is working near its 
+sustainable throughput limit.
+6. Compute and memory throughput breakdown
+The throughput breakdown helps us identify which individual hardware activities 
+contribute to the high-level SOL values.
+6.1 Compute throughput breakdown
+Hardware metric                   Cold      Warm
+LSU instructions executed         30.05%     55.69%
+ADU instructions executed         21.87%     40.67%
+Instructions executed             17.32%     32.10%
+Issue active                      17.32%     32.10%
+MIO instructions issued           17.31%     32.12%
+FMA-heavy pipeline active         16.76%     30.93%
+IDC request cycles active         15.19%     28.30%
+MIO PQ write cycles active        6.68%      12.38%
+MIO PQ read cycles active         6.68%      12.38%
+ALU-heavy pipeline active         5.78%      10.84%
+MIO-to-register-file writeback    4.38%      8.12%
+FMA pipeline active               3.23%      5.95%
+FP64 pipeline                     0%         0%
+Tensor pipeline                   0%         0%
+TMA pipeline                      0%         0%
+          
+Important hardware terminology:
+Abbreviation   Meaning and purpose
+LSU            Load/store unit; handles memory instructions
+ADU            Address divergence unit; 
+               services address-related and certain other instruction operations
+ALU            Arithmetic logic unit
+FMA            Fused multiply-add pipeline; 
+               may also service certain integer operations depending on architecture
+MIO            Memory input/output instruction path
+IDC            Indexed constant cache
+RF             Register file
+CBU            Control-flow and branch-related execution unit
+TMA            Tensor Memory Accelerator
+Tensor         Matrix arithmetic execution resources
+XU             Special-function execution pipeline
+
+The exact division of instructions among physical pipelines is architecture-dependent. 
+Do not assume that every integer opcode executes exclusively on a unit labeled ALU.
+Why is LSU utilization the highest?
+The kernel primarily performs data movement:
+tile[ty + j][tx] = input[index];
+and:
+output[index] = tile[tx][ty + j];
+These operations require global loads, shared-memory stores, shared-memory loads, 
+and global stores.
+Consequently, the LSU is naturally one of the most heavily utilized execution 
+resources.
+          
+Why is the ADU also heavily utilized?
+Even though matrix transpose does not perform floating-point arithmetic on the 
+matrix values, it must compute memory addresses.
+For example:
+(y + j) * width + x
+and:
+(y + j) * height + x
+These indexing expressions require integer arithmetic and address generation.
+Later, in the SASS analysis, we will see that integer instructions account for 
+a substantial fraction of the executed instruction mix.
+6.2 Memory throughput breakdown
+Hardware metric                         Cold     Warm
+DRAM cycles active                      86.94%   0.04%
+DRAM sectors                            78.17%   0.03%
+L2 crossbar-to-L2-slice active cycles	48.71%	84.64%
+L2 T sectors                            39.15%    71.73%
+L2 D sectors                            29.32%    35.83%
+L2 tag requests                         19.60%    35.95%
+L2-slice-to-crossbar active cycles      19.65%    35.93%
+L1 LSU input requests                   30.05%    55.69%
+L1 data-pipeline LSU wavefronts         16.22%    31.14%
+L1 data bank writes                     5.01%     9.28%
+L1 data bank reads                      5.01%     9.28%
+L2 sectors filled from device memory    39.05%    0.01%
+L2: Xbar2lts Cycles Active
+This is the most significant memory-throughput breakdown metric for the warm-cache
+configuration.
+L2: Xbar2lts Cycles Active = 84.64%
+The names indicate traffic activity from the interconnect or crossbar toward the L2 slices.
+Conceptually:
 </pre> 
