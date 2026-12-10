@@ -29,6 +29,9 @@ Session information - Device Attributes
 <img width="1918" height="1160" alt="image" src="https://github.com/user-attachments/assets/e694674e-259e-4010-b48d-578d118f578d" />
 
 Session information - Device Attributes
+<img width="1918" height="1160" alt="image" src="https://github.com/user-attachments/assets/e3de1798-ebde-49e4-928b-aa3cf928c51f" />
 
+Session information - Device Attributes
+<img width="1918" height="1160" alt="image" src="https://github.com/user-attachments/assets/eb17c76d-151f-477d-8c3a-426e1137df1a" />
 
 </pre>
