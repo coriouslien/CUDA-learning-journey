@@ -1,6 +1,7 @@
 <pre>
 Summary - Prioritized Rules
-<img width="1907" height="1143" alt="image" src="https://github.com/user-attachments/assets/21fd998f-059b-4c85-8c2d-f94f7c672499" />
+<img width="1910" height="1044" alt="image" src="https://github.com/user-attachments/assets/bc5cb4c5-1475-49bb-bbe0-1e1937200431" />
+
 Long Scoreboard Stalls: 
 Estimated Speedup: 9.36%
 Average Long Scoreboard: 66.0605 cycles
