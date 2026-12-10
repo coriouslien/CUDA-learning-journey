@@ -2995,7 +2995,7 @@ I recommend using the following official NVIDIA resources alongside your screens
 Reference	Subject to study
 <a href="https://docs.nvidia.com/nsight-compute/ProfilingGuide/?utm_source=chatgpt.com">Nsight Compute Profiling Guide, Metric structure, memory tables, scheduler statistics and warp states</a>
           
-<a href="https://docs.nvidia.com/nsight-compute/NsightComputeCli/?utm_source=chatgpt.com">Nsight Compute CLI Guide	Cache control, replay and profiling options</a>
+<a href="https://docs.nvidia.com/nsight-compute/NsightComputeCli/?utm_source=chatgpt.com">Nsight Compute CLI Guide, Cache control, replay and profiling options</a>
           
 <a href="https://docs.nvidia.com/cuda/cuda-c-best-practices-guide/?utm_source=chatgpt.com">CUDA C++ Best Practices Guide Coalescing, effective bandwidth, shared memory and occupancy</a>
           
