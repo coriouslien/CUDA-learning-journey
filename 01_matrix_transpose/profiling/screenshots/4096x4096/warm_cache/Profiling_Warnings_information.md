@@ -3,7 +3,7 @@
 <img width="1918" height="927" alt="image" src="https://github.com/user-attachments/assets/617a7131-fb00-4d4e-a352-d01a9340458a" />
 Long Scoreboard Stalls: 
 Estimated Speedup: 12.93%
-Average Long Scoreboard: 66.0605 cycles
+Average Long Scoreboard: 86.942 cycles
 See the screenshot below, in Warp State Statistics 
 
 Session information - Launch Settings & Session Info & processes:
