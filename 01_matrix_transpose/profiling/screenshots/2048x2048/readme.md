@@ -528,10 +528,250 @@ P         Attainable floating-point performance
 P_peak    Peak floating-point compute performance
 BW        Memory bandwidth
 AI        Arithmetic intensity
-Inline math: $\text{ref}[x \times \text{height} + y] = \text{in}[y \times \text{width} + x]$
 
-Display block:
-$$
-\text{gridDim} = \left( \left\lceil \frac{\text{width}}{\text{TILE\_DIM}} \right\rceil,\; \left\lceil \frac{\text{height}}{\text{TILE\_DIM}} \right\rceil,\; 1 \right)
-$$
+
+  Performance (FLOP/s)
+   ^
+   │                        Compute ceiling
+   │                     ●──────────────────────
+   │                   ╱ │
+   │                 ╱   │
+   │  Bandwidth    ╱     │
+   │   ceiling   ╱       │    Compute-bound
+   │           ╱         │
+   │         ╱           │
+   │       ╱  Memory-    │
+   │     ╱     bound     │
+   │   ╱                 │
+   │ ╱                   │
+   └─────────────────────┴──────────────────────>
+                     Ridge point
+             Arithmetic Intensity (FLOP/Byte)
+
+The sloped portion represents a bandwidth limitation. The horizontal portion 
+represents the compute throughput ceiling.
+
+Hierarchical roofline charts can include separate bandwidth ceilings for different 
+memory levels, such as L1, L2 and DRAM.
+7.2 Why does your kernel achieve 0% FP32 performance?
+Both reports show:
+FP32 peak performance achieved: 0%
+FP64 peak performance achieved: 0%
+
+Consider the actual operation:
+output[col * height + row] =
+    input[row * width + col];
+
+You are moving floating-point values, not performing arithmetic on them.
+
+There are no algorithmically required floating-point additions, multiplications,
+divisions, or fused multiply-add operations.
+
+Therefore:
+AI_transpose = 0 / 33,554,432 = 0
+
+The classical floating-point arithmetic intensity of the transpose is zero.
+
+A logarithmic roofline chart cannot display a point at zero on its logarithmic axes, 
+which explains the absence of a meaningful achieved floating-point performance point.
+
+The square markers at the intersections of the roofline ceilings should not be 
+mistaken for the kernel's measured performance points.
+7.3 Why is Tensor Core utilization zero?
+Tensor Cores are primarily designed for matrix arithmetic operations such as:
+D=A x B+C
+
+The kernel performs:
+B_{j,i}=A_{i,j}
+
+That is a rearrangement of data, not matrix multiplication.
+The arithmetic operation tables showing zero operations across FP16, BF16, TF32, 
+FP8, INT8 and other Tensor Core modes are expected.
+There is no reason to optimize Tensor Core utilization in this implementation.
+7.4 What performance metric should you use instead?
+For a pure matrix transpose, the more informative performance measures are effective
+memory bandwidth, elapsed duration, physical DRAM traffic, L2 traffic, instruction 
+count and warp stall behavior.
+
+This is why we should always choose performance metrics that correspond to the 
+actual algorithm rather than blindly trying to maximize every available hardware counter.
+
+8. Memory Workload Analysis
+It provides the information needed to explain exactly why the warm-cache kernel 
+is faster than the cold-cache kernel.
+8.1 Memory Workload Analysis — Summary
+Metric                        Cold cache    Warm cache
+Physical memory throughput    820.36 GB/s   344.83 MB/s
+L1/TEX hit rate               0%            0%
+L2 hit rate                   0.26%         99.91%
+L2 compression ratio          0             0
+Memory Busy                   39.15%        71.73%
+Max Bandwidth                 86.94%        84.64%
+Memory Pipes Busy             30.05%        55.69%
+
+Memory Busy:
+Memory Busy indicates utilization of the hardware units involved in memory 
+processing.
+Max Bandwidth:
+Max Bandwidth represents pressure on the communication bandwidth of the memory 
+subsystem.
+Memory Pipes Busy:
+Memory Pipes Busy indicates the utilization associated with issuing and 
+executing memory instructions.
+
+These three metrics help distinguish hardware processing pressure, data-transfer 
+bandwidth pressure, and instruction throughput pressure.
+
+In the cold-cache case, the dominant pressure is DRAM. In the warm-cache case, 
+there is much higher utilization of the internal memory-processing resources, 
+especially those associated with L2.
+8.2 Cache hit-rate comparison
+L2 cache hit rate — Memory Workload Analysis summary
+Cold cache:       0.26%
+Warm cache:      99.91%
+
+L1/TEX cache hit rate:
+Cold cache:       0%
+Warm cache:       0%
+What is a cache hit?
+A cache hit occurs when a requested memory sector can be serviced using data 
+already available in the corresponding cache.
+What is a cache miss?
+A cache miss occurs when the relevant cache cannot service the request as a 
+hit.
+A request may then need to proceed to a lower level of the memory hierarchy.
+
+For an ordinary cacheable global load:         
+               ┌──────────────────────────┐
+               │  Warp issues global load │
+               └────────────┬─────────────┘
+                            │
+                            V
+                          ╱   ╲
+                        ╱       ╲       Yes
+                      <  L1 hit?  >──────────────┐
+                        ╲       ╱                │
+                          ╲   ╱                  │
+                            │ No                 │
+                            V                    │
+                          ╱   ╲                  │
+               No       ╱       ╲       Yes      │
+         ┌────────────<  L2 hit?  >──────┐       │
+         │              ╲       ╱        │       │
+         │                ╲   ╱          │       │
+         V                               │       │
+   ┌───────────┐                         │       │
+   │   DRAM    │                         │       │
+   └─────┬─────┘                         V       V
+         │              ┌──────────────────────────┐
+         └─────────────>│   Data returned to SM    │
+                        └──────────────────────────┘
+8.3 Why is the L1 hit rate 0% in both configurations?
+The matrix transpose does not repeatedly use each input element within the same 
+kernel launch.
+
+Each input element is generally:
+1. Loaded from global memory.
+2. Written to shared memory.
+3. Read from shared memory by the appropriate thread.
+4. Written to the output matrix.
+The kernel has little inherent temporal reuse of global input data within a launch.
+
+Furthermore, the working set is distributed across many SMs, each with private L1
+resources. Repeated execution of the same kernel does not guarantee that a 
+particular block will run on the same SM or find its previous data in L1.
+
+Nevertheless, L2 is shared across the GPU, so successive kernel launches can 
+reuse data there.
+
+The L1 hit rate of 0% is consistent with a streaming workload and limited L1 reuse. 
+The screenshots alone do not establish the exact cache-allocation policy selected 
+for the global-load instructions; inspecting their SASS modifiers or running a 
+cache-policy experiment would provide additional evidence.
+Spatial locality vs. temporal locality
+These are two concepts that we should understand thoroughly.
+Concept             Meaning                              The transpose
+Spatial locality    Accessing nearby memory addresses    High
+Temporal locality   Repeatedly accessing the same        Low within one launch  
+                    data within a short interval	
+Inter-kernel reuse  Reaccessing data across kernel       High in the
+                    executions                           warm-cache experiment
+
+A warp loading 32 consecutive floats exhibits excellent spatial locality, 
+even if it never reads those particular floats again.
+Therefore, a kernel can have:
+Excellent memory coalescing
+0% L1 cache hit rate
+99.91% L2 cache hit rate
+
+All three statements can be true simultaneously.
+Do not interpret a low L1 hit rate as proof of poor memory coalescing.
+
+9. Memory requests, sectors, wavefronts and coalescing
+These concepts are essential for understanding the detailed Memory Workload Analysis
+tables.
+9.1 Memory instruction
+A memory instruction is a machine instruction executed by a warp that requests a 
+memory operation.
+For example:
+LDG
+A global-load instruction may cause multiple threads in a warp to request their 
+respective data.
+9.2 Memory request
+A request represents work submitted to a memory subsystem for servicing an 
+instruction.
+The number of requests associated with an instruction depends on the operation 
+and hardware behavior.
+
+In the particular global load and store results, the recorded instruction and 
+request counts are equal.
+9.3 What is a sector?
+In the memory tables used here, a sector represents 32 bytes of memory.
+For a single-precision matrix:
+(32 bytes) / (4 bytes/float)
+= 8 floats per sector
+
+A warp containing 32 threads, each accessing one consecutive 4-byte element, requests:
+32 x 4=128 bytes
+
+That corresponds to four 32-byte sectors when appropriately aligned.
+```text
+                                         32 warp lanes
+┌─┬─┬─┬─┬─┬─┬─┬─┬─┬─┬──┬──┬──┬──┬──┬──┬──┬──┬──┬──┬──┬──┬──┬──┬──┬──┬──┬──┬──┬──┬──┬──┐
+│0│1│2│3│4│5│6│7│8│9│10│11│12│13│14│15│16│17│18│19│20│21│22│23│24│25│26│27│28│29│30│31│
+└──┴──┴──┴──┴─┴─┴─┴─┴──┴──┴──┴──┴──┴──┴──┴──┴──┴──┴──┴──┴──┴──┴──┴──┴──┴──┴──┴──┴──────
+ │ │ │ │ │ │ │ │ │ │  │  │  │  │  │  │  │  │  │  │  │  │  │  │  │  │  │  │  │  │  │  │
+ ▼ ▼ ▼ ▼ ▼ ▼ ▼ ▼ ▼ ▼  ▼  ▼  ▼  ▼  ▼  ▼  ▼  ▼  ▼  ▼  ▼  ▼  ▼  ▼  ▼  ▼  ▼  ▼  ▼  ▼  ▼  ▼
+┌──────────────┬─────────────────────┬───────────────────────┬───────────────────────┐
+│  4B × 8 lanes = 32 B  │  4B × 8 lanes = 32 B  │ 4B × 8 lanes = 32 B  │4B×8lanes=32B│
+└───────────────────────┴───────────────────────┴───────────────────────┴────────────┘
+└───────────────────────┘└──────────────────────┘└──────────────────────┘└───────────┘
+        Sector 0                Sector 1                Sector 2                Sector 3
+          32 B                    32 B                    32 B                    32 B
+
+└────────────────────────────────────────────────────────────────────────────────────┘
+                                      128 bytes requested
+
+9.4 What is a wavefront?
+A wavefront is a unit of work processed by the memory pipeline.
+An instruction generates memory requests, and the hardware may need one or more 
+wavefronts to process those requests. Complex memory-access patterns can 
+require additional wavefronts, increasing the work performed by the memory 
+subsystem.
+
+Instructions, requests, sectors and wavefronts are related, but they are not interchangeable units.
+
+NVIDIA describes these relationships in the Memory Tables section of its Nsight Compute Profiling Guide.
+9.5 L1/TEX global load and store results
+The following logical memory-access counts are identical in your cold- and warm-cache reports.
+Metric	Global load	Global store
+Instructions	131,072	131,072
+Requests	131,072	131,072
+Sectors	524,288	524,288
+Sectors per request	4	4
+Hit rate	0%	0%
+Bytes	16,777,216	16,777,216
+Sectors forwarded/missed to L2	524,288	524,288
+
+Let us derive these numbers directly from your CUDA launch configuration.
 </pre> 
