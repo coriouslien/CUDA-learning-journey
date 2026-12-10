@@ -759,19 +759,199 @@ wavefronts to process those requests. Complex memory-access patterns can
 require additional wavefronts, increasing the work performed by the memory 
 subsystem.
 
-Instructions, requests, sectors and wavefronts are related, but they are not interchangeable units.
+Instructions, requests, sectors and wavefronts are related, but they are not
+interchangeable units.
 
-NVIDIA describes these relationships in the Memory Tables section of its Nsight Compute Profiling Guide.
 9.5 L1/TEX global load and store results
-The following logical memory-access counts are identical in your cold- and warm-cache reports.
-Metric	Global load	Global store
-Instructions	131,072	131,072
-Requests	131,072	131,072
-Sectors	524,288	524,288
-Sectors per request	4	4
-Hit rate	0%	0%
-Bytes	16,777,216	16,777,216
-Sectors forwarded/missed to L2	524,288	524,288
+The following logical memory-access counts are identical in the cold-cache and 
+warm-cache reports.
+Metric                            Global load        Global store
+Instructions                      131,072            131,072
+Requests                          131,072            131,072
+Sectors                           524,288            524,288
+Sectors per request               4                  4
+Hit rate                          0%                 0%
+Bytes                            16,777,216         16,777,216
+Sectors forwarded/missed to L2   524,288            524,288
 
-Let us derive these numbers directly from your CUDA launch configuration.
+Let us derive these numbers directly from the CUDA launch configuration.
+Step 1: Number of blocks
+64 x 64=4,096
+
+Step 2: Number of warps per block
+256 / 32 = 8
+
+Step 3: Total warps
+4,096 x 8=32,768
+
+Step 4: Each warp performs four global-load instructions
+32,768 x 4=131,072
+
+Step 5: Four sectors per global-load request
+131,072 x 4=524,288
+
+Step 6: Total global-load bytes
+524,288 x 32=16,777,216
+
+This matches the measured global-load byte count exactly.
+The same calculation applies to global stores.
+9.6 Global memory coalescing efficiency
+The useful data requested by the application is:
+B_useful=16,777,216 bytes
+
+The sector-level data footprint is:
+B_sectors=524,288 x 32
+B_sectors=16,777,216 bytes
+
+The derived sector utilization is therefore:
+eta=
+(B_useful / B_sectors) x 100 = 100%
+
+For this aligned matrix configuration, both global loads and stores achieve 
+the ideal sector count.
+This is a particularly strong result.
+
+We should not automatically extend this claim to all arbitrary matrix dimensions, 
+because partially populated or misaligned edge tiles may exhibit different sector
+utilization.
+10. Shared memory analysis
+10.1 Why does the kernel allocate 4,224 bytes?
+The padded tile is:
+__shared__ float tile[TILE_DIM][TILE_DIM + 1];
+Substituting TILE_DIM = 32:
+__shared__ float tile[32][33];
+
+The memory allocation is:
+32 x 33 x 4=4,224 bytes
+
+Without padding:
+32 x 32 x 4=4,096 bytes
+
+The additional memory is only:
+4,224-4,096=128 bytes
+
+The extra 128 bytes change the row stride of the shared-memory tile, 
+substantially improving its bank-access pattern during transposed reads.
+10.2 What is a shared-memory bank?
+Shared memory is divided into banks to allow many threads to access different 
+locations concurrently.
+For ordinary 32-bit shared-memory accesses, the basic bank-mapping model is:
+Bank ID=
+floor(Byte address / 4) mod 32
+
+A bank conflict occurs when threads request different words mapped to the same bank 
+within a transaction that cannot service them together.
+
+Such accesses may require additional serialized work.
+10.3 Unpadded versus padded shared-memory tile
+For an unpadded tile:
+float tile[32][32];
+A column access uses word offsets:
+0, 32, 64, 96, 128, ...
+
+Therefore:
+(32 x  lane) mod 32 = 0
+Every lane in this example maps to the same bank.
+
+For a padded tile:
+float tile[32][33];
+A column access uses word offsets:
+0, 33, 66, 99, 132, ...
+
+Therefore:
+(33 x  lane) mod 32 = lane
+Each lane maps to a distinct bank.
+
+Unpadded [32][32]   Padded [32][33]
+Bank accessed by each warp lane
+Lane 0   Lane 1   Lane 2   Lane 3   Lane 4   Lane 5   Lane 6    Lane 7
+B0       B1       B2       B3       B4       B5       B6        B7
+Lane 8   Lane 9   Lane 10  Lane 11  Lane 12  Lane 13  Lane 14   Lane 15
+B8       B9       B10      B11      B12      B13      B14       B15
+Lane 16  Lane 17   Lane 18  Lane 19  Lane 20 Lane 21  Lane 22   Lane 23
+B16      B17       B18      B19      B20     B21      B22       B23
+Lane 24  Lane 25   Lane 26  Lane 27  Lane 28 Lane 29  Lane 30   Lane 31
+B24      B25       B26      B27      B28     B29      B30       B31
+
+District bank accessed: 32
+Idealize conflict degree: 1-way
+bank(lane) = (33 x lane) mode 32
+
+This is the fundamental reason for adding one column of padding.
+10.4 Your measured shared-memory results
+Metric	Cold cache	Warm cache
+Shared-load instructions	131,072	131,072
+Shared-load requests	131,072	131,072
+Shared-load wavefronts	131,347	131,573
+Shared-load bank conflicts	231	542
+Shared-store instructions	131,072	131,072
+Shared-store requests	131,072	131,072
+Shared-store wavefronts	131,072	131,072
+Shared-store bank conflicts	0	0
+Other wavefronts	69,631	69,663
+Other bank conflicts	64	3
+Total wavefronts	332,050	332,308
+Total bank conflicts	295	545
+Total shared-memory throughput (% Peak)	8.46%	15.69%
+
+10.5 Why are there still bank conflicts?
+You might reasonably expect every bank conflict counter to be zero because you padded the shared-memory tile.
+
+However, the actual measurements show small nonzero counts.
+
+For the cold-cache shared loads:
+\[
+\frac{131,347}{131,072}\approx1.00210
+\]
+
+For the warm-cache shared loads:
+\[
+\frac{131,573}{131,072}\approx1.00382
+\]
+
+Derived metric	Cold	Warm
+Shared-load wavefronts per request	1.00210	1.00382
+Excess shared-load wavefronts	275	501
+Excess wavefronts relative to requests	0.210%	0.382%
+Shared-store wavefronts per request	1.000	1.000
+
+These values are extremely close to the ideal of one wavefront per request.
+
+The logical padded indexing eliminates the classic 32-way column-access conflict pattern. However, the hardware counters still report a small number of bank-conflict events.
+
+The screenshots do not provide enough information to establish the precise cause of every residual event. Hardware arbitration, overlapping requests, and counter collection effects are possible factors, but should not be presented as proven causes.
+
+Also, the bank-conflict count and excess-wavefront count are not numerically identical. Do not force them into a one-to-one relationship.
+What should you conclude?
+The padded shared-memory layout is highly efficient in this experiment. The measured shared-load wavefront counts are very close to the ideal, and shared stores report zero bank conflicts.
+
+It would be inaccurate to claim that Nsight Compute measured absolutely zero shared-memory bank conflicts for the entire kernel.
+10.6 Does shared memory currently limit the kernel?
+There is little evidence that shared-memory bank conflicts are the principal performance limitation.
+
+The shared-memory access pattern is efficient, shared-memory throughput is relatively low, and the most prominent warp stalls are associated with long scoreboard dependencies.
+
+Shared-memory-related instruction pressure becomes more important in the warm-cache case, as discussed later under MIO Throttle and Short Scoreboard.
+
+11. Memory Chart and actual data movement
+11.1 Understanding the conventional transpose data path
+The logical sequence for the current implementation is:
+// Phase 1
+tile[ty + j][tx] = input[input_index];
+
+__syncthreads();
+
+// Phase 2
+output[output_index] = tile[tx][ty + j];
+
+
+At the machine-instruction level, the principal data-movement sequence is conceptually:
+LDG  — Global memory load into registers
+STS  — Store registers into shared memory
+
+BAR  — Thread block synchronization
+
+LDS  — Shared memory load into registers
+STG  — Store registers into global memory
+                   
 </pre> 
