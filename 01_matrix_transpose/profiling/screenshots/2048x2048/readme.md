@@ -2995,10 +2995,10 @@ I recommend using the following official NVIDIA resources alongside your screens
 Reference	Subject to study
 Nsight Compute Profiling Guide	Metric structure, memory tables, scheduler 
 <a href="https://docs.nvidia.com/nsight-compute/ProfilingGuide/?utm_source=chatgpt.com"> statistics and warp states</a>
-Nsight Compute CLI Guide	Cache control, replay and profiling options
-CUDA C++ Best Practices Guide	Coalescing, effective bandwidth, shared memory and occupancy
-Blackwell Tuning Guide	Blackwell architecture and resource limitations
-CUDA Programming Guide	Execution model, memory hierarchy and synchronization
-NVIDIA Nsight Compute Archives	Documentation corresponding to your installed profiler version
+<a href="https://docs.nvidia.com/nsight-compute/NsightComputeCli/?utm_source=chatgpt.com">Nsight Compute CLI Guide	Cache control, replay and profiling options</a>
+<a href="https://docs.nvidia.com/cuda/cuda-c-best-practices-guide/?utm_source=chatgpt.com">CUDA C++ Best Practices Guide Coalescing, effective bandwidth, shared memory and occupancy</a>
+<a href="https://docs.nvidia.com/cuda/blackwell-tuning-guide/?utm_source=chatgpt.com"> Blackwell Tuning Guide, Blackwell architecture and resource limitations</a>
+<a href="https://docs.nvidia.com/cuda/cuda-programming-guide/?utm_source=chatgpt.com"> CUDA Programming Guide, Execution model, memory hierarchy and synchronization</a>
+<a href="https://docs.nvidia.com/nsight-compute/Archives/index.html?utm_source=chatgpt.com">NVIDIA Nsight Compute Archives, Documentation corresponding to your installed profiler version</a>
 
 </pre>          
