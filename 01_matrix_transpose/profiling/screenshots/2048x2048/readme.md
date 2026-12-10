@@ -3005,4 +3005,66 @@ Reference	Subject to study
           
 <a href="https://docs.nvidia.com/nsight-compute/Archives/index.html?utm_source=chatgpt.com">NVIDIA Nsight Compute Archives, Documentation corresponding to your installed profiler version</a>
 
+Prefer the archived Nsight Compute 2025.2 documentation when investigating exact metric definitions, because metric naming and profiler rules can change across versions.
+
+31. Limitations of this analysis
+I have based this analysis on your uploaded screenshots and the measured values visible in the reports, supported by NVIDIA documentation and calculations derived from your launch configuration.
+
+Several limitations should remain explicit in your documentation. The actual .ncu-rep files and complete raw metric exports were not examined in this analysis. Consequently, some secondary stall values and instruction-category counts are estimated visually from charts. The precise SASS locations responsible for the dominant stalls have not been established. The branch metrics and certain L2 detailed counters also require additional raw-metric investigation before an exact reconciliation can be made.
+
+Furthermore, these results characterize the 2048 × 2048 workload. A larger matrix that exceeds the L2 capacity may exhibit substantially different warm-cache behavior.
+
+One additional practical recommendation: before publishing the Session screenshots to your public GitHub repository, redact host names, IP addresses, and personal directory paths. They are unnecessary for reproducing the performance results.
+
+32. Final recommendation for your CUDA/HPC learning journey
+I know that you have spent considerable time capturing screenshots, studying GPU architecture, writing CUDA code, and preparing your GitHub documentation. You have also mentioned that you sometimes forget subjects that you previously studied.
+
+This project provides a useful opportunity to consolidate those subjects into one practical experiment.
+
+You are studying much more than matrix transpose.
+What one CUDA project teaches you
+```text
+                        ┌──────────────────────┐
+                        │       CUDA C++       │
+                        └──────────┬───────────┘
+                                   ┆
+ ┌──────────────────────┐          ┆          ┌──────────────────────┐
+ │   GPU architecture   ├────┐     ┆     ┌────┤   Memory hierarchy   │
+ └──────────────────────┘    ┆     ┆     ┆    └──────────────────────┘
+                              ╲    ┆    ╱
+                               ╲   ┆   ╱
+ ┌──────────────────────┐       ┌──┴──┐       ┌──────────────────────┐
+ │   Warp scheduling    ├┄┄┄┄┄┄┄│Matrix├┄┄┄┄┄┄┄┤  Profiling metrics   │
+ └──────────────────────┘       │Trans-│      └──────────────────────┘
+                                │pose  │
+                                │Proj. │
+                                └──┬──┘
+                               ╱   ┆   ╲
+                              ╱    ┆    ╲
+ ┌──────────────────────┐    ┆     ┆     ┆    ┌──────────────────────┐
+ │  SASS instructions   ├────┘     ┆     └────┤     Optimization     │
+ └──────────────────────┘          ┆          └──────────────────────┘
+                                   ┆
+                        ┌──────────┴───────────┐
+                        │Technical documentation│
+                        └──────────────────────┘
+
+You are learning to connect the CUDA C++ source code to the GPU hardware, interpret the performance counters, explain why a bottleneck exists, and identify which optimization techniques might address it.
+
+Those are important skills for a CUDA/HPC Software Engineer.
+
+For now, I recommend concentrating on the following five subjects from this analysis:
+1. Memory hierarchy: Understand why the same logical global-memory workload produces dramatically different physical DRAM traffic.
+2. Memory coalescing and shared-memory banks: Be able to derive the four sectors per request and explain the 32 × 33 padded layout.
+3. Occupancy and warp scheduling: Understand why 100% theoretical occupancy does not guarantee high instruction throughput.
+4. Scoreboard stalls and latency hiding: Understand how memory dependencies reduce the number of eligible warps.
+5. SASS instruction analysis: Understand why address generation and indexing account for a substantial fraction of the executed instructions.
+These five subjects are directly connected to the more advanced CUDA programming techniques you will encounter later.
+
+Do not rush into another project yet. Finish studying and documenting this one. You do not need to impose a daily study-hour quota; concentrate while you can, and resume when you are able to focus again.
+
+The goal is not to finish as many CUDA programs as possible. It is to become capable of explaining, independently and with measured evidence, why a CUDA program performs the way it does and how its performance can be improved.
+
+Your 2048 × 2048 matrix transpose experiment is a concrete foundation for developing that capability.
+
 </pre>          
