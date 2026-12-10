@@ -1013,139 +1013,166 @@ Global Stores  ---->   =  =                 Later
                       data
 Conceptual wirte-back behavior
 
-Your measurements strongly support the interpretation that most output data remains within L2 during the measured kernel interval.
+The measurements strongly support the interpretation that most output data 
+remains within L2 during the measured kernel interval.
 
 It does not mean that the transpose failed to write the output matrix.
-
-It also does not mean that the result never reaches DRAM. Some writeback activity may occur outside the measured kernel interval.
+It also does not mean that the result never reaches DRAM. Some writeback 
+activity may occur outside the measured kernel interval.
 11.4 Warm-cache physical traffic
 The Device Memory table reports:
-Metric	Read	Write	Total
-DRAM sectors	8	112	120
-DRAM bytes	256	3,584	3,840
-DRAM throughput	22.99 MB/s	321.84 MB/s	344.83 MB/s
-Percentage of peak	0.00%	0.03%	0.04%
+Metric                     Read         Write        Total
+DRAM sectors               8            112          120
+DRAM bytes                 256          3,584        3,840
+DRAM throughput            22.99 MB/s   321.84 MB/s  344.83 MB/s
+Percentage of peak         0.00%        0.03%        0.04%
+                   
 Compare these two configurations.
 Measured physical DRAM traffic per profiled kernel
 Cold cache: 16.801 MB  16,801,024 bytes
-Warm cache: 3.840 KB  3,840 bytes
+Warm cache: 3.840 KB   3,840 bytes
 99.977% less DRAM traffic
 Approximately 4,375 times fewer measured DRAM bytes in the warm-cache report.
 The logical amount of global-memory work remains exactly the same.
-
-However, physical DRAM traffic is almost completely eliminated in the warm-cache configuration.
+However, physical DRAM traffic is almost completely eliminated in the warm-cache
+configuration.
 
 This is compelling evidence of the effect of L2 cache residency.
 
 12. L2 cache detailed analysis
 12.1 L2 request and sector counts
-Metric	Cold cache	Warm cache
-L1/TEX load requests	131,072	131,072
-L1/TEX store requests	131,072	131,072
-L1/TEX total requests	262,144	262,144
-Load sectors	524,288	524,288
-Store sectors	524,288	524,288
-Total L1/TEX sectors	1,048,576	1,048,576
-Load bytes	16,777,216	16,777,216
-Store bytes	16,777,216	16,777,216
-Total L1/TEX bytes	33,554,432	33,554,432
-L1/TEX load hit rate at L2	0%	99.99%
-L1/TEX store hit rate at L2	0%	100%
-L1/TEX total hit rate at L2	0%	99.99%
-L2 GPU Total hit rate	0.26%	100.00%
+Metric                         Cold cache      Warm cache
+L1/TEX load requests           131,072         131,072
+L1/TEX store requests          131,072         131,072
+L1/TEX total requests          262,144         262,144
+Load sectors                   524,288         524,288
+Store sectors                  524,288         524,288
+Total L1/TEX sectors           1,048,576       1,048,576
+Load bytes                     16,777,216      16,777,216
+Store bytes                    16,777,216      16,777,216
+Total L1/TEX bytes             33,554,432      33,554,432
+L1/TEX load hit rate at L2     0%              99.99%
+L1/TEX store hit rate at L2    0%              100%
+L1/TEX total hit rate at L2    0%              99.99%
+L2 GPU Total hit rate          0.26%	       100.00%
 
 There is an important distinction here:
+The same number of requests reaches L2 in both experiments, but the outcome of 
+those requests is different.
 
-The same number of requests reaches L2 in both experiments, but the outcome of those requests is different.
+In the cold-cache configuration, the input sectors generally miss in L2. 
+In the warm-cache configuration, they are overwhelmingly serviced by resident 
+cache entries.
 
-In the cold-cache configuration, the input sectors generally miss in L2. In the warm-cache configuration, they are overwhelmingly serviced by resident cache entries.
-
-A full-sector store miss need not cause the GPU to read the old contents of that sector from DRAM before overwriting it. That is another reason you must not equate the number of L2 misses for both loads and stores with physical DRAM reads.
+A full-sector store miss need not cause the GPU to read the old contents of 
+that sector from DRAM before overwriting it. That is another reason you must 
+not equate the number of L2 misses for both loads and stores with physical 
+DRAM reads.
 12.2 L2 traffic bandwidth
 The detailed L2 table provides the following approximate throughput values:
-L2 traffic	Cold cache	Warm cache
-L1/TEX loads	819.20 GB/s	1,506.57 GB/s
-L1/TEX stores	819.20 GB/s	1,506.57 GB/s
-L1/TEX total	1,638.40 GB/s	3,013.15 GB/s
-GPU total	1,643.30 GB/s	3,020.72 GB/s
+L2 traffic          Cold cache          Warm cache
+L1/TEX loads        819.20 GB/s         1,506.57 GB/s
+L1/TEX stores       819.20 GB/s         1,506.57 GB/s
+L1/TEX total        1,638.40 GB/s       3,013.15 GB/s
+GPU total           1,643.30 GB/s       3,020.72 GB/s
 
 The total GPU row includes traffic beyond the principal matrix load/store rows.
-
 The warm-cache GPU-total L2 throughput is approximately:
-\[
-3.02\text{ TB/s}
-\]
+3.02 TB/s
 
-This helps explain why a cache-resident transpose can achieve an effective bandwidth substantially greater than the external device-memory bandwidth.
+This helps explain why a cache-resident transpose can achieve an effective 
+bandwidth substantially greater than the external device-memory bandwidth.
 
 It does not mean that your GDDR7 memory physically operates at 3.02 TB/s.
 12.3 Why do different L2 tables report different hit rates?
-Your warm-cache report contains:
-Location in Nsight Compute	Hit rate
-Memory Workload Analysis summary	99.91%
-L2 table — L1/TEX loads	99.99%
-L2 table — L1/TEX stores	100%
-L2 table — L1/TEX total	99.99%
-L2 table — GPU Total	100.00%
-L2 eviction policies — GPU Total Normal	98.26%
+The warm-cache report contains:
+Location in Nsight Compute                Hit rate
+Memory Workload Analysis summary          99.91%
+L2 table — L1/TEX loads                   99.99%
+L2 table — L1/TEX stores                  100%
+L2 table — L1/TEX total                   99.99%
+L2 table — GPU Total                      100.00%
+L2 eviction policies — GPU Total Normal   98.26%
 
-These are related measurements, but they do not necessarily count precisely the same events.
+These are related measurements, but they do not necessarily count precisely 
+the same events.
 
-For example, a load-only hit rate and a GPU-wide hit rate have different request populations. An eviction-policy table describes accesses classified by policy. A summary metric can be collected or aggregated differently from detailed breakdown metrics.
+For example, a load-only hit rate and a GPU-wide hit rate have different request 
+populations. An eviction-policy table describes accesses classified by policy. 
+A summary metric can be collected or aggregated differently from detailed 
+breakdown metrics.
 
 Additionally, the profiler collects data across replay passes, and cache state is not fully controlled when cache flushing is disabled.
 
-Some of your individual miss counters and total rows do not reconcile exactly. For instance, the warm L1/TEX total shows 80 sector misses to device memory, while the load and store rows show 28 and zero. The physical DRAM table separately reports eight read sectors.
+Some of the individual miss counters and total rows do not reconcile exactly. 
+For instance, the warm L1/TEX total shows 80 sector misses to device memory, 
+while the load and store rows show 28 and zero. The physical DRAM table 
+separately reports eight read sectors.
 
-These should not be forced into an exact accounting identity without checking the underlying raw metric definitions and collection passes.
+These should not be forced into an exact accounting identity without checking the
+underlying raw metric definitions and collection passes.
 
-The robust conclusion is that warm-cache L2 reuse is extremely high, not that every L2 counter proves precisely the same hit rate.
+The robust conclusion is that warm-cache L2 reuse is extremely high, not that 
+every L2 counter proves precisely the same hit rate.
 12.4 L2 cache eviction policies
-Your screenshots show the following principal policy classifications.
-Policy	Conceptual purpose
-Evict First	Lower retention priority; suitable for streaming data
-Evict Normal	Ordinary cache retention behavior
-Evict Last	Higher retention priority
-Normal Demote	A policy related to lowering retention priority under the specified access behavior
+The screenshots show the following principal policy classifications.
+Policy              Conceptual purpose
+Evict First         Lower retention priority; suitable for streaming data
+Evict Normal        Ordinary cache retention behavior
+Evict Last          Higher retention priority
+Normal Demote       A policy related to lowering retention priority under the 
+                    specified access behavior
 
-The warm-cache table shows that the matrix load and store traffic predominantly uses the Normal category.
+The warm-cache table shows that the matrix load and store traffic predominantly 
+uses the Normal category.
 
-You are not explicitly implementing special L2 persistence management in this kernel.
-
-Also, the reported maximum persisting L2 cache size of 40 MiB should not be confused with the total L2 capacity of 64 MiB. A persisting-cache reservation is a separately configurable facility; ordinary caching can use the broader L2 capacity.
+We are not explicitly implementing special L2 persistence management in this 
+kernel.
+Also, the reported maximum persisting L2 cache size of 40 MiB should not be 
+confused with the total L2 capacity of 64 MiB. A persisting-cache reservation 
+is a separately configurable facility; ordinary caching can use the broader 
+L2 capacity.
 12.5 L2 compression
 Both reports display an L2 compression ratio of zero.
+For the analysis, this means that the profiler is not reporting a useful 
+active compression ratio for the measured traffic.
 
-For your analysis, this means that the profiler is not reporting a useful active compression ratio for the measured traffic.
+It is not mathematically appropriate to interpret that zero as indicating that 
+the GPU compressed the matrix to zero bytes.
 
-It is not mathematically appropriate to interpret that zero as indicating that the GPU compressed the matrix to zero bytes.
-
-The device attribute indicating support for generic compression is a capability, not evidence that compression was used in this kernel.
+The device attribute indicating support for generic compression is a capability, 
+not evidence that compression was used in this kernel.
 12.6 Other memory paths
-Your screenshots also contain several memory paths reporting zero activity.
-Memory path	Interpretation for this kernel
-Local memory	No measured local loads or stores
-Texture memory	Not explicitly used
-Surface memory	Not explicitly used
-TMA	No TMA transfers
-Distributed shared memory	No inter-block DSMEM accesses
-Global atomics	No atomic operations
-Peer memory	No peer-GPU memory traffic
-System memory	No matrix-payload traffic through that path in the memory chart
-Global-to-shared asynchronous load/store	Not used
+The screenshots also contain several memory paths reporting zero activity.
+Memory path                 Interpretation for this kernel
+Local memory                No measured local loads or stores
+Texture memory              Not explicitly used
+Surface memory              Not explicitly used
+TMA                         No TMA transfers
+Distributed shared memory   No inter-block DSMEM accesses
+Global atomics              No atomic operations
+Peer memory                 No peer-GPU memory traffic
+System memory               No matrix-payload traffic through that path in 
+                            the memory chart
+Global-to-shared 
+asynchronous load/store	Not used
 
-The absence of local-memory activity is consistent with the zero register-spill results you previously obtained from the compiler.
+The absence of local-memory activity is consistent with the zero register-spill 
+results you previously obtained from the compiler.
 
-Be aware that CUDA local memory is not the same as the SM's register file or shared memory. It is a per-thread address space that can generate traffic through the global memory hierarchy.
+CUDA local memory is not the same as the SM's register file or 
+shared memory. It is a per-thread address space that can generate traffic 
+through the global memory hierarchy.
 12.7 Constant cache activity — ICC, DCC, IDC and GCC
-The lower portion of your Memory Chart reports additional cache activity.
-Cache	Cold hit rate	Warm hit rate
-ICC	33.29%	0.00%
-DCC	96.02%	96.14%
-IDC	98.92%	98.38%
-GCC	86.45%	79.31%
+The lower portion of the Memory Chart reports additional cache activity.
+Cache     Cold hit rate     Warm hit rate
+ICC       33.29%            0.00%
+DCC       96.02%            96.14%
+IDC       98.92%            98.38%
+GCC       86.45%            79.31%
 
-These are associated with instruction/constant-data access infrastructure rather than the primary L1/TEX matrix-data hit rate.
+These are associated with instruction/constant-data access infrastructure rather 
+than the primary L1/TEX matrix-data hit rate.
 
 CUDA kernel parameters, constants and address-related values can generate additional traffic independently of the input and output matrix elements.
 
