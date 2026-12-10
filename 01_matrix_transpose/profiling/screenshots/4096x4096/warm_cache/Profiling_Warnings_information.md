@@ -34,4 +34,19 @@ Session information - Device Attributes
 Session information - Device Attributes
 <img width="1918" height="1160" alt="image" src="https://github.com/user-attachments/assets/eb17c76d-151f-477d-8c3a-426e1137df1a" />
 
+performance recommendation:
+- GPU Speed Of Light Throughput
+<img width="1973" height="165" alt="image" src="https://github.com/user-attachments/assets/b4a72a07-108b-47a9-b00a-c3a06996bb65" />
+
+- Compute Workload Analysis
+<img width="1891" height="203" alt="image" src="https://github.com/user-attachments/assets/316afd7a-4201-4ff4-954b-9fe02ca049c0" />
+
+- Scheduler Statistics
+<img width="1904" height="333" alt="image" src="https://github.com/user-attachments/assets/f7f7266a-e4ef-49cc-b173-ade7c74e6853" />
+
+- Warp State Statistics
+ <img width="1904" height="333" alt="image" src="https://github.com/user-attachments/assets/4d6b4be7-6005-4ad0-80c8-9f4c0acd864d" />
+
+
+
 </pre>
