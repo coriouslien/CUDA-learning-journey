@@ -1174,18 +1174,20 @@ GCC       86.45%            79.31%
 These are associated with instruction/constant-data access infrastructure rather 
 than the primary L1/TEX matrix-data hit rate.
 
-CUDA kernel parameters, constants and address-related values can generate additional traffic independently of the input and output matrix elements.
+CUDA kernel parameters, constants and address-related values can generate additional 
+traffic independently of the input and output matrix elements.
 
-For this project, these metrics are secondary. They are useful context for explaining why some GPU-total traffic counts exceed the logical matrix traffic counts, but the screenshots do not establish an exact contribution from each cache to execution time.
+For this project, these metrics are secondary. They are useful context for 
+explaining why some GPU-total traffic counts exceed the logical matrix traffic 
+counts, but the screenshots do not establish an exact contribution from each 
+cache to execution time.
 
 13. Effective memory bandwidth
-This is a particularly useful section to document in your GitHub repository.
 13.1 Definition
-Effective bandwidth measures the useful logical memory work performed by the kernel divided by its execution duration.
-\[
-BW_{\text{effective}}=
-\frac{B_{\text{read}}+B_{\text{written}}}{t}
-\]
+Effective bandwidth measures the useful logical memory work performed by the 
+kernel divided by its execution duration.
+BW_effective=
+(B_read+B_written) / t
 
 For a matrix transpose:
 \[
