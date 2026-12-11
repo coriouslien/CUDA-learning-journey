@@ -218,6 +218,14 @@ Combined working set            32 MiB
 RTX 5080 L2 capacity            64 MiB
 Working set relative to L2      50%
 L2 hit rate                     
+
+The cold-cache and warm-cache configurations achieved memory throughput utilization 
+of 86.94% and 84.64%, respectively, representing a difference of 2.30 percentage 
+points. Both configurations exhibited high memory subsystem utilization. However, 
+higher memory throughput utilization does not necessarily indicate better kernel
+performance. Further investigation of individual memory subsystem throughput 
+metrics, cache hit rates, DRAM traffic, and kernel execution duration is required 
+to explain the observed difference.
    
 
 8.6.2 Matrix Size: 4096 x 2048
