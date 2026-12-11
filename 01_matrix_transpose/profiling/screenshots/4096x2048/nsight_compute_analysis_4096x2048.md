@@ -1895,11 +1895,1129 @@ for (int j = 0; j < TILE_DIM; j += BLOCK_ROWS) {
 The synchronization ensures that every participating thread has completed its shared-memory writes before other threads read the transposed tile.
 Why warps wait at a block barrier:
 
+Warp 0 =========---------|****************
+Warp 1 ============------|****************
+Warp 2===========--------|****************
+Warp 3 ==================|****************
+Warp 4 ====--------------|****************
+Warp 5 ===========-------|****************
+Warp 6 ================--|****************
+Warp 7 =============-----|****************
+   All warps reach barrier
+------------------------------------------> Time
+= Load phase
+- Barrier wait
+* Store phase
+Illustrative warp execution, not an actual trace of your kernel.
+
+If one warp finishes loading sooner than another warp, it must wait.
+
+Do not remove __syncthreads() to eliminate barrier stalls. Your present shared-memory implementation requires synchronization for correctness.
+
+18. Instruction Statistics and SASS analysis
+This section is especially valuable for your long-term goal of becoming a CUDA/HPC Software Engineer.
+
+It shows that a seemingly simple matrix transpose requires substantial integer arithmetic and instruction-processing overhead.
+18.1 Measured instruction counts
+Metric	Cold	Warm
+Executed instructions	5,439,488	5,439,488
+Issued instructions	5,439,488	5,439,488
+Average executed per scheduler	16,188.95	16,188.95
+Average issued per scheduler	16,188.95	16,188.95
+
+These are warp-level instruction counts, not individual thread-level instruction counts.
+18.2 Instructions per launched warp
+You launch:
+\[
+65,536\text{ warps}
+\]
+
+The total executed warp instructions are:
+\[
+5,439,488
+\]
+
+Therefore:
+\[
+\frac{5,439,488}{65,536}=83
+\]
+
+\[
+\boxed{83\text{ executed instructions per launched warp, on average}}
+\]
+
+This is a useful baseline metric for future optimization.
+18.3 Instructions per scheduler
+Your GPU contains:
+\[
+84\times4=336\text{ warp schedulers}
+\]
+
+Therefore:
+\[
+\frac{5,439,488}{336}=16,188.95
+\]
+
+This agrees exactly with the Instruction Statistics screenshot.
+18.4 Executed instruction categories
+Executed warp-level instructions by category:
+Integer  3.015 M
+Load/store  1.638 M
+Uniform datapath  0.328 M
+Miscellaneous  0.328 M
+Control   0.131 M
+Approximate values reconstructed from your instruction-category graphs.
+
+Approximately 55% of the executed instructions are integer instructions.
+
+This may initially seem surprising because the kernel is merely moving data.
+
+However, the GPU must calculate the source and destination addresses for millions of matrix elements.
+18.5 Why does matrix transpose require integer instructions?
+Consider:
+int x = blockIdx.x * TILE_DIM + threadIdx.x;
+int y = blockIdx.y * TILE_DIM + threadIdx.y;
+
+
+The compiler needs integer arithmetic to calculate x and y.
+
+Then:
+in[(y + j) * width + x]
+
+
+requires calculations corresponding to:
+row    = y + j;
+index  = row * width + x;
+offset = index * sizeof(float);
+
+
+The output phase requires another set of calculations using the transposed coordinates and output row stride.
+
+In addition, the kernel must perform bounds checking.
+if (x < width && y + j < height) {
+    // ...
+}
+
+
+This produces comparisons and predicate operations.
+
+The compiled instructions therefore perform much more than the four fundamental data-movement operations.
+18.6 SASS instruction mix
+Your screenshots show the following dominant instructions.
+Opcode	Approximate count	Purpose
+IMAD	1.51 million	Integer multiply-add
+ISETP	1.05 million	Integer comparison and predicate setting
+LDC	590 thousand	Load constant data
+IADD3	393 thousand	Three-operand integer addition
+STS	262,144	Shared-memory store
+STG	262,144	Global-memory store
+S2R	262 thousand	Read a special register
+LDS	262,144	Shared-memory load
+LDG	262,144	Global-memory load
+LDCU	131 thousand	Constant load into uniform register resources
+EXIT	131 thousand	Thread termination instruction
+UMOV	65.5 thousand	Uniform register move
+ULEA	65.5 thousand	Uniform effective-address calculation
+S2UR	65.5 thousand	Special-register to uniform-register operation
+LEA	65.5 thousand	Effective-address calculation
+BAR	65.5 thousand	Barrier operation
+
+The exact meanings of modifiers and operands require examining the actual SASS disassembly. Counts marked approximate are based on the chart rather than exported raw opcode counters.
+18.7 Connecting memory instructions to the kernel
+Each thread processes four elements in the load phase and four in the store phase.
+
+At the warp level, this yields four of each of the following memory instruction types.
+Opcode	Per warp	Total
+LDG	4	262,144
+STS	4	262,144
+LDS	4	262,144
+STG	4	262,144
+Total	16	1,048,576
+
+The total is consistent with the separate global- and shared-memory instruction counters.
+
+Compare:
+Fundamental global/shared data movement: 16 instructions/warp
+
+Total executed instructions:             83 instructions/warp
+
+
+Approximately 19.28% of the warp instruction count consists of these four direct matrix-data movement instruction types.
+
+The remaining instructions include address calculations, predicates, constant loads, synchronization, register-related operations, and control flow.
+
+You should not classify all of the other 67 instructions as unnecessary. Many are required to implement the general kernel correctly.
+
+Nevertheless, this gives you an important research direction:
+
+Can the number of instructions needed to move the same matrix data be reduced?
+18.8 Why is IMAD significant?
+Consider the following illustrative instruction:
+IMAD R8, R2, R3, R4
+
+
+Conceptually:
+R8 = R2 * R3 + R4;
+
+
+This kind of instruction can efficiently implement row-major indexing.
+
+For example:
+index = row * width + column;
+
+
+Your instruction mix shows substantial integer multiply-add activity.
+
+This is a concrete reason to investigate address-generation overhead in future CUDA projects.
+18.9 Why is ISETP significant?
+ISETP performs an integer comparison and sets predicate registers.
+
+For example:
+ISETP.LT.AND P0, PT, R2, R3, PT
+
+
+Conceptually, this can implement a condition such as:
+x < width
+
+
+Your current matrix dimensions are exact multiples of 32, meaning there are no partial tiles.
+
+Nevertheless, a general-purpose compiled kernel may still execute boundary-checking instructions because the compiler cannot assume that every runtime matrix dimension is divisible by 32.
+
+This suggests a possible full-tile specialization, which I will discuss in the optimization section.
+
+19. Source Counters and warp divergence
+19.1 Reported Source Counters
+Metric	Cold	Warm
+Branch instructions	131,072	131,072
+Branch instructions ratio (displayed)	0.02	0.02
+Branch efficiency (displayed)	0%	0%
+Average divergent branches	0	0
+Average active threads per warp	32	32
+Average non-predicated-off threads	31.61	31.61
+
+19.2 What is branch divergence?
+Branch divergence occurs when threads belonging to the same warp take different control-flow paths.
+
+Consider:
+if (threadIdx.x < 16) {
+    operationA();
+} else {
+    operationB();
+}
+
+
+If the compiler implements divergent control flow, the warp must execute the appropriate paths for different sets of lanes.
+
+By contrast, if all 32 threads satisfy the same condition, the condition is warp-uniform.
+
+Your aligned matrix dimensions avoid partial tiles at the matrix boundaries.
+
+Consequently, there is no algorithmic requirement for boundary-related divergence in this particular launch.
+19.3 Branching versus predication
+The compiler can sometimes avoid a branch by using predicated instructions.
+
+For example:
+@P0 LDG R4, [R2]
+
+
+Only lanes with the appropriate predicate execute the operation.
+
+The instruction can still be issued at the warp level.
+
+This is why you must distinguish active threads from non-predicated-off threads.
+
+Your reports show:
+\[
+\frac{31.61}{32}\times100=98.78\%
+\]
+
+On average, approximately 98.78% of the available lanes are not predicated off across the measured instruction population.
+19.4 Why does branch efficiency show 0%?
+The 0% branch-efficiency value should not be interpreted as every branch diverging.
+
+That interpretation would be inconsistent with:
+Average divergent branches = 0
+Average active threads per warp = 32
+
+
+It may reflect metric applicability, collection behavior, or the specific treatment of branch and control instructions.
+
+The displayed branch instruction ratio also requires verification:
+\[
+\frac{131072}{5439488}=0.024096
+\]
+
+As a fractional ratio, this is approximately 0.0241.
+
+As a percentage, it is approximately 2.41%.
+
+Because the displayed value is 0.02 in a percentage-labeled row, I would inspect its underlying metric definition and raw units before documenting it as a percentage.
+
+The robust conclusion is:
+
+The screenshots do not provide evidence of significant warp divergence in this aligned workload.
+19.5 Warp stall sampling
+Your Source Counters screenshots report the following top sampled locations.
+Ranked source location	Cold samples	Cold share	Warm samples	Warm share
+1	2,391	66%	3,022	60%
+2	441	12%	774	15%
+3	184	5%	425	8%
+4	180	5%	419	8%
+5	48	1%	45	1%
+
+Do not directly compare raw sample counts between the two reports as though they were deterministic cycle totals.
+
+The sampling conditions and total number of samples may differ. Also, the truncated source-location names do not establish that the ranked locations correspond to exactly the same SASS instructions in both reports.
+
+However, the results suggest a substantial concentration of sampled warp activity at the highest-ranked locations.
+19.6 What you should inspect next in the Source tab
+Open the report in ncu-ui and follow this procedure.
+1
+
+Open Details → Source Counters
+Locate Warp Stall Sampling (All Samples).
+
+2
+
+Select the highest-ranked source location
+Click the source-location hyperlink.
+
+3
+
+Display CUDA C++ and SASS together
+Identify the source statement and corresponding machine instructions.
+
+4
+
+Inspect long scoreboard stalls
+Identify the stalled consumer instruction and its producer dependency.
+
+5
+
+Trace the dependency backward
+Determine whether the waiting instruction depends on LDG or another operation.
+
+6
+
+Compare the same instruction in the other report
+Use its opcode and source location rather than its rank alone.
+
+
+The highest-ranked stall location might be a shared-memory store consuming the result of a previous global-memory load, rather than the load instruction itself.
+
+This distinction between the instruction producing the dependency and the instruction waiting for the dependency is fundamental.
+
+Your screenshots do not include enough source-level SASS detail to establish the exact dependency chain. I therefore cannot identify the precise instruction address responsible for the dominant stall.
+
+Fortunately, you do not need to capture dozens of additional screenshots to investigate this. One or two focused Source-tab screenshots should be sufficient for the next discussion.
+20. GPU and Memory Workload Distribution
+20.1 Reported cycle measurements
+Metric	Cold	Warm
+Average SM active cycles	86,284.30	67,679.29
+Average SMSP active cycles	85,407.95	82,005.90
+Average L1 active cycles	86,284.30	67,679.29
+Average L2 active cycles	112,051.03	125,524.81
+Average DRAM active cycles	565,540	458,584
+Total SM elapsed cycles	7,788,108	6,691,728
+Total SMSP elapsed cycles	31,152,432	26,766,912
+Total L1 elapsed cycles	7,788,108	6,691,728
+Total L2 elapsed cycles	2,667,616	2,293,376
+Total DRAM elapsed cycles	4,805,632	4,132,864
+
+Different GPU components can operate in different clock domains. You cannot compare their raw cycle counts directly without understanding their clock frequencies and metric definitions.
+20.2 Workload distribution across SMs
+SM active cycles	Cold	Warm
+Average	86,284.30	67,679.29
+Minimum	84,222	65,487
+Maximum	87,497	68,840
+Sum	7,247,881	5,685,060
+
+The difference between the minimum and maximum SM active cycles is relatively small compared with the average.
+
+Cold cache:
+\[
+\frac{87497-84222}{86284.30}\times100
+\approx3.80\%
+\]
+
+Warm cache:
+\[
+\frac{68840-65487}{67679.29}\times100
+\approx4.95\%
+\]
+
+This suggests fairly balanced SM workload duration within the respective measurements.
+
+There is no strong evidence that severe device-wide workload imbalance is the dominant performance problem.
+20.3 Another warm-cache profiling inconsistency
+The warm-cache report shows:
+Average SMSP active cycles = 82,005.90
+Total SMSP elapsed cycles  = 26,766,912
+
+
+There are 336 SM subpartitions.
+
+Therefore:
+\[
+\text{Average SMSP elapsed cycles}
+=\frac{26,766,912}{336}
+\]
+
+\[
+=79,663.43
+\]
+
+If these counters represent the same execution interval, active cycles should not exceed elapsed cycles.
+
+But the report gives:
+\[
+\frac{82005.90}{79663.43}\times100
+\approx102.94\%
+\]
+
+This is another indication of incompatible counter observations.
+
+There are similar reconciliation questions involving the reported L2 active and elapsed cycle counters.
+
+You should preserve the original results, but avoid drawing precise utilization conclusions from inconsistent counters.
+
+The likely explanation includes multipass collection under differing cache conditions, but the exact cause cannot be established from the screenshots alone.
+
+21. Profiling warnings — detailed interpretation
+You captured four main profiling warnings or informational recommendations.
+21.1 High Throughput
+Metric	Cold	Warm
+Memory throughput	94.15%	88.77%
+
+The profiler highlights DRAM as the most utilized memory resource.
+
+My interpretation is that you should investigate reducing physical memory traffic and improving data movement rather than increasing the arithmetic workload.
+
+The warning is not a correctness problem.
+21.2 Low Utilization
+Metric	Cold	Warm
+Estimated local speedup	94.80%	93.37%
+ALU-related KPI	5.19907%	6.6292%
+
+This warning reflects underutilized arithmetic execution resources.
+
+For matrix transpose, it is not an important optimization target in isolation.
+
+You do not need to maximize ALU, FP64, or Tensor Core utilization when the algorithm does not require such computation.
+21.3 Issue Slot Utilization
+Metric	Cold	Warm
+Scheduler issue utilization	18.95%	19.74%
+Estimated local speedup	5.85%	11.23%
+
+This is worth studying because many scheduler cycles are unproductive.
+
+However, simply increasing occupancy cannot solve the problem when the existing warps are all waiting for dependencies.
+
+Potential approaches include improving instruction-level parallelism, reducing memory-dependency latency, reducing instruction overhead, or changing the data-movement strategy.
+21.4 Long Scoreboard Stalls
+Metric	Cold	Warm
+Long scoreboard cycles	45.1041	28.2048
+Estimated overall improvement	5.85%	11.23%
+Estimated runtime reduction	2.38 µs	3.93 µs
+
+Your warm-cache kernel has fewer long scoreboard stall cycles, yet the profiler estimates a larger remaining speedup opportunity.
+
+Why?
+
+The optimization estimate is not calculated solely from the absolute stall-cycle count. It also depends on other resource utilization and bottleneck estimates.
+
+With DRAM less highly utilized, the model may identify more potential improvement from scheduling and latency reduction.
+
+These are heuristic upper-bound estimates, not measured speedups.
+
+Do not add the 11.23% issue-slot estimate to the 11.23% long-scoreboard estimate. The recommendations can describe overlapping performance limitations.
+21.5 Priority of the profiling recommendations
+Recommendation	Priority
+Understand long scoreboard dependencies	Very high
+Validate warm-cache profiling	Very high
+Analyze DRAM traffic	Very high
+Analyze instruction issue efficiency	High
+Investigate barrier stalls	Medium
+Reduce integer/address-generation overhead	High, for future variants
+Increase theoretical occupancy	Low
+Increase arithmetic-pipeline utilization	Low
+Increase Tensor Core utilization	Not applicable
+Increase cluster occupancy	Not applicable
+
+
+22. Most important issue: validating your warm-cache profiling
+Before making major modifications to your CUDA kernel, I recommend improving the reliability of your profiling experiment.
+
+This is now your highest-priority technical task.
+22.1 Why the current methodology needs improvement
+You used:
+--set full --cache-control none
+
+
+This collects a large number of metrics while allowing cache state to change.
+
+NVIDIA documents that multipass counter collection can yield out-of-range results when execution behavior differs across passes. Reducing the number of counters collected together and controlling application replay can improve measurement consistency. 
+NsightCompute
+
+
+Your report exhibits exactly the kinds of inconsistencies worth investigating:
+Observation	Assessment
+Warm achieved occupancy of 102.65%	Physically invalid
+Warm achieved active warps of 49.27	Exceeds 48-warp capacity
+Different warm-cache occupancy implications across sections	Requires validation
+Inconsistent weighted L2 hit rate	Requires validation
+SMSP active cycles exceeding corresponding elapsed cycles	Requires validation
+Different reported warm-cache issue utilization values	Requires metric/replay reconciliation
+
+The existing reports remain useful, especially for understanding the kernel's instruction counts, launch configuration, coalescing, and broad performance characteristics.
+
+They do not need to be discarded.
+22.2 Use Application Replay for warm-cache investigation
+NVIDIA recommends application replay with cache flushing disabled for workloads sensitive to initial cache state. 
+NsightCompute
+
+
+The following commands are examples assuming your executable accepts width and height as positional arguments. Adjust the final arguments to match your actual program.
+Cold-cache configuration
+ncu \
+    --set full \
+    --replay-mode kernel \
+    --cache-control all \
+    --launch-skip 10 \
+    --launch-count 1 \
+    -o padded_4096x2048_cold_validation \
+    ./build/transpose_shared_padded 4096 2048
+
+
+Warm-cache configuration
+ncu \
+    --set full \
+    --replay-mode application \
+    --cache-control none \
+    --launch-skip 10 \
+    --launch-count 1 \
+    -o padded_4096x2048_warm_validation \
+    ./build/transpose_shared_padded 4096 2048
+
+
+With application replay, the complete application runs again for each required profiling pass. This allows preceding kernel executions to establish the intended cache state.
+
+Ensure that your program launches the same kernels in a deterministic order and uses the intended input/output buffers during the warm-up.
+22.3 Collect smaller groups of metrics
+Rather than immediately collecting everything with --set full, you can perform focused experiments.
+
+For example:
+ncu \
+    --replay-mode application \
+    --cache-control none \
+    --section SpeedOfLight \
+    --section MemoryWorkloadAnalysis \
+    --launch-skip 10 \
+    --launch-count 1 \
+    -o padded_4096x2048_warm_memory \
+    ./build/transpose_shared_padded 4096 2048
+
+
+For occupancy and scheduling:
+ncu \
+    --replay-mode application \
+    --cache-control none \
+    --section Occupancy \
+    --section SchedulerStats \
+    --section WarpStateStats \
+    --launch-skip 10 \
+    --launch-count 1 \
+    -o padded_4096x2048_warm_scheduler \
+    ./build/transpose_shared_padded 4096 2048
+
+
+Check the section identifiers available in your installed version:
+ncu --list-sections
+
+
+Smaller counter groups may require fewer replay passes.
+
+They do not guarantee that every counter will be collected simultaneously, but they can reduce the likelihood of incompatible measurements.
+22.4 Export metrics instead of taking screenshots
+You have spent a considerable amount of time capturing screenshots. You do not need to repeat all 93 screenshots for every subsequent experiment.
+
+You can export the raw metrics directly from the report:
+ncu --import padded_4096x2048_cold.ncu-rep \
+    --page raw \
+    --csv \
+    > padded_4096x2048_cold_raw.csv
+
+
+ncu --import padded_4096x2048_warm.ncu-rep \
+    --page raw \
+    --csv \
+    > padded_4096x2048_warm_raw.csv
+
+
+You can also export the details page:
+ncu --import padded_4096x2048_warm.ncu-rep \
+    --page details \
+    --csv \
+    > padded_4096x2048_warm_details.csv
+
+
+The raw CSV contains metric names and measured values. It is much easier to perform numerical comparisons using CSV files than to extract every number from screenshots.
+
+For future analysis, I recommend submitting the CSV files together with a small number of important graphical screenshots.
+
+That will save you substantial time and allow more rigorous metric reconciliation.
+22.5 Repeatability
+Perform several independent profiling runs under each configuration.
+
+Record the following:
+Run	Duration	L2 hit rate	DRAM reads	Long scoreboard	Achieved occupancy
+Cold 1					
+Cold 2					
+Cold 3					
+Warm 1					
+Warm 2					
+Warm 3					
+
+Use the median and range to establish whether the results are repeatable.
+
+Also, check whether other GPU-intensive processes are running on the RTX 5080.
+nvidia-smi
+
+
+Since this is a desktop GPU, display activity and other GPU applications may contribute noise to chip-wide memory counters.
+
+23. How to improve your current CUDA kernel
+There are several possible optimization directions. I recommend investigating them in a controlled order.
+
+You should not change several kernel parameters simultaneously because you would lose the ability to determine which modification caused the performance difference.
+23.1 Experiment 1 — Establish a device-to-device copy baseline
+A matrix transpose is fundamentally a data-movement operation.
+
+A straightforward coalesced copy kernel provides a useful performance reference.
+__global__ void copy_kernel(
+    const float* __restrict__ in,
+    float* __restrict__ out,
+    size_t n)
+{
+    size_t idx =
+        static_cast<size_t>(blockIdx.x) *
+        blockDim.x + threadIdx.x;
+
+    if (idx < n) {
+        out[idx] = in[idx];
+    }
+}
+
+
+This kernel does not perform transposition or require shared-memory synchronization.
+
+Compare the copy kernel against your padded transpose under identical matrix sizes and cache conditions.
+Metric	Copy	Padded transpose
+Execution duration	Measure	40.70 / 35.01 µs
+Effective bandwidth	Measure	1,648.87 / 1,916.85 GB/s
+Executed instructions	Measure	5,439,488
+Registers per thread	Measure	30
+Long scoreboard stalls	Measure	45.10 / 28.20
+Global sectors per request	Measure	4
+Shared-memory traffic	None	Present
+
+Define transpose efficiency relative to the copy baseline:
+\[
+\text{Transpose efficiency}
+=
+\frac{BW_{\text{transpose}}}
+{BW_{\text{copy}}}\times100
+\]
+
+This is often more meaningful than comparing cache-assisted effective bandwidth directly with the physical DRAM peak.
+23.2 Experiment 2 — Vary BLOCK_ROWS
+Your current configuration is:
+TILE_DIM   = 32;
+BLOCK_ROWS = 8;
+
+
+I recommend experimenting with these three configurations.
+Configuration	Threads/block	Elements/thread
+BLOCK_ROWS = 4	128	8
+BLOCK_ROWS = 8	256	4
+BLOCK_ROWS = 16	512	2
+
+An additional configuration is BLOCK_ROWS = 32, which uses 1,024 threads and processes one element per thread.
+              
+Explore transpose block configuration
+4    8    1    6    32
+BLOCK_ROWS, with TILE_DIM fixed at 32:
+Threads per block                 Elements per thread
+256                               4
+Warps per block                   Modeled resident blocks/SM
+8                                 6
+              
+Modeled theoretical occupancy 100.00%
+Assumes unchanged shared-memory configuration and approximately 32 allocated registers per thread. Actual compiled resource requirements can differ.
+
+Changing BLOCK_ROWS affects several factors simultaneously: thread coarsening, resident blocks, per-thread instruction count, register usage, instruction-level parallelism, and barrier behavior.
+
+Do not assume that 256 threads per block is optimal simply because it achieves 100% occupancy.
+
+Measure it.
+23.3 Experiment 3 — Full-tile specialization
+This is a particularly interesting experiment based on your SASS instruction mix.
+
+Your current general kernel needs to support matrices such as:
+31 × 17
+33 × 65
+4097 × 2051
+
+
+Therefore, it includes boundary checks.
+
+But your current benchmark is:
+4096 × 2048
+
+
+Every tile is complete.
+
+You could investigate a specialized kernel that omits boundary checks when both dimensions are divisible by TILE_DIM.
+
+For example, use host-side dispatch:
+if (width % TILE_DIM == 0 &&
+    height % TILE_DIM == 0)
+{
+    // Launch full-tile specialized kernel.
+}
+else
+{
+    // Launch general boundary-safe kernel.
+}
+
+
+The following differences would be worth measuring.
+Metric	Current general kernel	Full-tile specialization
+Registers/thread	30	Measure
+Executed warp instructions	5,439,488	Measure
+ISETP instructions	Approx. 1.05 million	Measure
+IMAD instructions	Approx. 1.51 million	Measure
+Warp cycles per instruction	58.26 / 46.78	Measure
+Kernel duration	40.70 / 35.01 µs	Measure
+
+The hypothesis is that removing unnecessary runtime boundary checks for complete tiles could reduce predicate instructions and possibly other instruction overhead.
+
+It is not guaranteed to improve runtime, particularly when DRAM is already highly utilized.
+
+Keep your original general kernel as the correctness-preserving implementation.
+23.4 Experiment 4 — Loop unrolling
+You can inspect whether the compiler has already unrolled:
+for (int j = 0; j < TILE_DIM; j += BLOCK_ROWS) {
+    // ...
+}
+
+
+The iteration count is known at compile time if the tile dimensions are compile-time constants.
+
+An explicit directive is:
+#pragma unroll
+for (int j = 0; j < TILE_DIM; j += BLOCK_ROWS) {
+    // ...
+}
+
+
+However, if the compiler has already unrolled the loop, adding the pragma might not change anything.
+
+This is an opportunity to compare the SASS before and after the modification.
+cuobjdump --dump-sass \
+    ./build/transpose_shared_padded
+
+
+Look for repeated LDG, STS, LDS, and STG instructions and determine whether loop-control instructions remain.
+
+An improvement that does not change the generated instructions will generally not change kernel execution behavior.
+23.5 Experiment 5 — Increase instruction-level parallelism
+There are two important forms of latency hiding to understand.
+Technique	Description
+Thread-level parallelism (TLP)	Other resident warps execute while one warp is waiting
+Instruction-level parallelism (ILP)	Independent instructions from a warp can execute while earlier operations remain outstanding
+
+Your occupancy is already high, but eligible-warp counts remain low.
+
+Consequently, increasing TLP through additional resident warps is unlikely to be the immediate solution.
+
+You can investigate whether more independent loads can be issued before their results are consumed.
+
+For example, conceptually:
+float a = in[index0];
+float b = in[index1];
+float c = in[index2];
+float d = in[index3];
+
+tile[row0][col] = a;
+tile[row1][col] = b;
+tile[row2][col] = c;
+tile[row3][col] = d;
+
+
+This expresses several independent loads before the shared-memory stores.
+
+The compiler may already perform similar scheduling, so inspect SASS rather than assuming the C++ statement order directly determines execution order.
+
+The possible trade-off is additional register usage.
+23.6 Experiment 6 — Vectorized global-memory accesses
+A scalar warp access transfers 32 four-byte elements.
+
+Vectorized loads, for example using appropriately aligned float4 data, may reduce memory instruction count per useful byte.
+
+However, this requires a carefully redesigned mapping.
+
+You cannot simply replace every float load with float4 and expect the transpose to remain correct and coalesced.
+
+You must consider 16-byte alignment, row strides, per-thread ownership of multiple elements, output mapping, and shared-memory bank behavior.
+
+I would treat vectorization as a separate experimental kernel rather than modifying the current implementation immediately.
+23.7 Experiment 7 — Investigate L2 capacity thresholds
+Your current matrix dimensions are especially well suited to a capacity-boundary experiment.
+
+You can test sizes that are below, equal to, and above the nominal 64 MiB L2 capacity.
+Matrix dimensions	Combined input/output size	L2 capacity ratio
+2048 × 2048	32 MiB	50%
+3072 × 2048	48 MiB	75%
+3840 × 2048	60 MiB	93.75%
+4096 × 2048	64 MiB	100%
+4352 × 2048	68 MiB	106.25%
+5120 × 2048	80 MiB	125%
+4096 × 4096	128 MiB	200%
+
+The objective is to understand whether execution time, L2 hit rate, and DRAM traffic change gradually or sharply as the working set crosses the cache-capacity boundary.
+
+This would make an excellent small research experiment for your portfolio.
+
+However, it is optional for completing the current project.
+24. CUDA event benchmarking vs. Nsight Compute profiling
+You previously measured the following ordinary benchmark result for 4096 × 2048:
+Kernel duration:       0.0185854 ms
+Effective bandwidth:  3610.83 GB/s
+
+
+Convert the duration:
+\[
+0.0185854\text{ ms}=18.5854\text{ µs}
+\]
+
+Compare that with the current profiling results.
+Execution duration under different measurement conditions:
+CUDA event benchmark 18.59 µs
+Nsight Compute warm  35.01 µs
+Nsight Compute cold 40.70 µs
+These measurements were collected under different conditions and are not a controlled three-way performance comparison.
+The measurements can differ for several reasons.
+
+CUDA event benchmarking outside the profiler can measure repeated kernel execution with naturally evolving cache state and GPU clocks.
+
+Nsight Compute uses profiling-specific clock control, cache control, synchronization, replay, and workload-duration measurement.
+
+Furthermore, CUDA events collected while running under a multipass profiler can include profiler-induced overhead, depending on what is measured.
+
+For your GitHub documentation, I recommend separating the results:
+Measurement	Purpose
+CUDA events outside profiling	Ordinary kernel benchmarking
+Nsight Compute	Detailed kernel hardware analysis
+Nsight Systems	Timeline analysis and application-level performance
+
+Do not replace the CUDA event benchmark with the Nsight Compute duration, or vice versa.
+
+Instead, document the conditions under which each was measured.
+
+25. What you should pay attention to as a CUDA/HPC engineer
+Based on your current project, I recommend the following study priorities.
+
+Priority 1 — GPU memory hierarchy
+
+Understand L1/TEX, L2, DRAM, sectors, cache hits and misses, write-back behavior, cache capacity, and eviction.
+
+This is the most important area for your current experiment.
 
 
 
 
+Priority 2 — Warp scheduling and latency hiding
+
+Understand active, eligible, and issued warps, occupancy, scoreboard dependencies, IPC, TLP, and ILP.
 
 
+
+
+Priority 3 — Memory access patterns
+
+Be able to derive global-memory sector counts and shared-memory bank indices independently from the CUDA source code.
+
+
+
+
+Priority 4 — SASS and address-generation overhead
+
+Connect CUDA C++ statements to IMAD, ISETP, LDG, STS, LDS, STG, BAR, and other machine instructions.
+
+
+
+
+Priority 5 — Profiling methodology
+
+Understand replay, cache control, clock control, measurement consistency, metric normalization, and repeatability.
+
+
+
+
+Priority 6 — Hardware-assisted data movement
+
+After understanding the current implementation, investigate asynchronous copies, TMA, and more advanced tensor layout abstractions.
+
+
+
+I would not recommend abandoning the current project to study an entirely different CUDA topic.
+
+There is still considerable educational value in fully understanding the results you have already generated.
+
+26. What should you document on GitHub?
+Since you intend to keep your README.md relatively concise and maintain separate detailed analysis documents, I suggest a file such as:
+01_matrix_transpose/
+├── CMakeLists.txt
+├── README.md
+├── src/
+│   └── transpose_shared_padded.cu
+├── docs/
+│   ├── correctness_verification.md
+│   ├── compute_sanitizer_results.md
+│   ├── performance_benchmarking.md
+│   ├── cold_vs_warm_cache.md
+│   ├── nsight_compute_2048x2048.md
+│   ├── nsight_compute_4096x2048.md
+│   ├── nsight_compute_4096x4096.md
+│   └── nsight_systems_analysis.md
+└── profiling/
+    ├── reports/
+    ├── csv/
+    └── screenshots/
+
+
+This is a proposed organization; retain your existing directory layout where it already serves the same purpose.
+
+For nsight_compute_4096x2048.md, I recommend the following structure:
+# Nsight Compute Analysis — 4096 × 2048
+
+## 1. Experimental Objective
+## 2. Hardware and Software Configuration
+## 3. Profiling Methodology
+## 4. Theoretical Workload Calculations
+## 5. GPU Speed of Light Throughput
+## 6. Roofline Analysis
+## 7. Compute Workload Analysis
+## 8. Memory Workload Analysis
+### 8.1 Global Memory Coalescing
+### 8.2 Shared Memory
+### 8.3 L1/TEX Cache
+### 8.4 L2 Cache
+### 8.5 Device Memory (DRAM)
+## 9. Launch Statistics
+## 10. Occupancy Analysis
+## 11. Scheduler Statistics
+## 12. Warp State Statistics
+## 13. Instruction Statistics and SASS
+## 14. Source Counters
+## 15. GPU Workload Distribution
+## 16. Profiling Warnings
+## 17. Measurement Limitations
+## 18. Optimization Opportunities
+## 19. Conclusions
+## 20. References
+
+
+I suggest writing your own explanation of each section after you understand it, rather than simply copying the entire analysis into GitHub.
+
+That approach will help you retain the information and explain it confidently during a technical interview.
+
+27. Self-assessment questions
+Before moving to the next matrix size, try answering these questions without looking at the explanations.
+CUDA/HPC knowledge review
+Select a question to reveal its answer.Concepts understood
+0 / 12
+1. Why can effective bandwidth exceed the DRAM bandwidth?[ ] 
+
+Effective bandwidth counts useful algorithmic reads and writes. Some reads are serviced by cache, and some writes remain cached instead of immediately crossing the DRAM interface.
+2. Why does the 4096 × 2048 matrix size matter?[ ] 
+
+The input and output matrices occupy 64 MiB together, exactly equal to the RTX 5080's nominal L2 cache capacity.
+
+
+
+3. Why are four sectors per request ideal here?[ ] 
+
+A warp accesses 32 consecutive four-byte floats, totaling 128 bytes. Four 32-byte sectors cover the request.
+4. Why does tile[32][33] eliminate systematic column-access bank conflicts?[ ] 
+
+The shared-memory row stride changes from 32 to 33 words. Modulo 32, the stride becomes one, so adjacent rows map to different banks.
+
+
+
+5. What limits the theoretical number of resident blocks per SM?[ ] 
+
+The warp capacity. Each block contains eight warps and the SM supports 48, allowing six resident blocks.
+
+
+
+6. Can 100% occupancy coexist with zero issued instructions?[ ] 
+
+Yes. All resident warps can be stalled simultaneously, leaving no eligible warp for the scheduler.
+
+
+
+7. What is a long scoreboard stall?[ ] 
+
+A warp is waiting on an unfinished dependency associated with an L1TEX operation, such as a global-memory load.
+
+
+
+8. Why did warm cache reduce long scoreboard stalls?[ ] 
+
+The observed reduction is consistent with fewer DRAM accesses and shorter memory dependencies due to L2 reuse.
+
+
+
+9. Why are there so many integer instructions?[ ] 
+
+The GPU must calculate addresses, tile coordinates, row strides, byte offsets, and boundary predicates.
+
+
+
+10. Why do the cold and warm instruction counts remain identical?[ ] 
+
+The kernel executes the same logical instruction workload. Cache conditions affect the time required to execute it.
+
+
+
+11. Why is 102.65% achieved occupancy invalid?[ ] 
+
+The hardware supports only 48 resident warps per SM. The report's 49.27 active warps exceeds that limit, indicating inconsistent measurements.
+12. Why is application replay useful for warm-cache profiling?[ ] 
+
+It can reproduce the preceding application activity on each profiling pass, allowing the application to establish the intended cache state.
+If you can independently answer these questions, you will have understood the most important concepts demonstrated by this experiment.
+
+28. Recommended next steps
+Project study checklist
+
+0 of 9 complete
+
+
+[ ] Study the 2048 × 2048 analysis
+Understand the smaller working set before comparing cache-capacity effects.
+
+[ ] Study the 4096 × 2048 analysis
+Focus on the relationship between DRAM, L2, scheduling, and stalls.
+
+[ ] Export the existing reports to CSV
+Avoid repeating the extensive screenshot collection.
+
+[ ] Validate warm-cache measurements
+Use application replay and smaller metric groups.
+
+[ ] Inspect dominant SASS stall locations
+Identify the producer and consumer instructions.
+
+[ ] Document the 4096 × 2048 experiment
+Write the observations and limitations in your own words.
+
+[ ] Study the 4096 × 4096 configuration
+Investigate a working set exceeding nominal L2 capacity.
+
+[ ] Complete Nsight Systems analysis
+Connect kernel performance with application execution.
+
+[ ] Complete the current transpose project
+Finish your documentation before expanding the project scope.
+
+
+I do not recommend implementing every proposed optimization in Section 23 before finishing the current project.
+
+The immediate goal should be to understand the existing kernel, establish reliable measurements, and complete your documentation.
+29. References
+The following NVIDIA resources are particularly relevant to the concepts covered in this analysis.
+Reference	Recommended subjects
+<a href="https://docs.nvidia.com/nsight-compute/ProfilingGuide/?utm_source=chatgpt.com"> Nsight Compute Profiling Guide: Replay, cache control, metrics, memory hierarchy, warp stalls</a>
+<a href="https://docs.nvidia.com/nsight-compute/NsightComputeCli/?utm_source=chatgpt.com">Nsight Compute CLI Documentation: Profiling options, sections, CSV export</a>
+<a href="https://docs.nvidia.com/cuda/cuda-c-best-practices-guide/?utm_source=chatgpt.com">CUDA C++ Best Practices Guide: Effective bandwidth, coalescing, shared-memory banks</a>
+<a href="https://docs.nvidia.com/cuda/blackwell-tuning-guide/?utm_source=chatgpt.com">Blackwell Tuning Guide: SM resources, occupancy, architecture-specific optimization</a>
+<a href="https://docs.nvidia.com/cuda/cuda-programming-guide/?utm_source=chatgpt.com">CUDA C++ Programming Guide: CUDA execution model, memory model, synchronization</a>
+<a href="https://docs.nvidia.com/nsight-compute/ReleaseNotes/?utm_source=chatgpt.com">Nsight Compute Release Notes: Profiler limitations and version-specific issues</a>
+
+Your uploaded screenshots are the primary source for the numerical measurements throughout this analysis. NVIDIA documentation provides the supporting architectural and profiling concepts.
+
+30. Final assessment
+30.1 Current implementation evaluation
+Area	Assessment
+Global-memory load coalescing	Ideal for the aligned workload
+Global-memory store coalescing	Ideal for the aligned workload
+Shared-memory padding	Effective
+Shared-memory access overhead	Very small
+Register usage	Reasonable
+Theoretical occupancy	Maximum
+Cold-cache achieved occupancy	High
+Warm-cache achieved occupancy	Measurement inconsistency
+SM workload balance	Generally good
+DRAM utilization	High
+L2 cache reuse	Significant qualitative benefit
+Warp scheduling	Limited by dependency readiness
+Long scoreboard stalls	Primary reported stall reason
+Barrier overhead	Secondary optimization consideration
+Address-generation overhead	Worth investigating
+Warp divergence	No significant evidence
+Floating-point utilization	Appropriately low
+Profiling methodology	Requires additional validation
+
+30.2 The central lesson from this experiment
+Your 4096 × 2048 matrix transpose demonstrates that a CUDA kernel can simultaneously have:
+- 100% theoretical occupancy.
+- Ideal global-memory coalescing.
+- Efficient shared-memory access patterns.
+- High DRAM throughput.
+- Low arithmetic utilization.
+- Low scheduler issue efficiency.
+- Significant memory-dependency stalls.
+These observations are not contradictory.
+
+They describe different aspects of the same GPU workload.
+
+The optimization problem is no longer simply how to coalesce memory or eliminate systematic shared-memory bank conflicts. You have already addressed those problems for the aligned matrix.
+
+The next engineering challenge is understanding how to reduce memory-dependency waiting, physical memory traffic, and instruction overhead.
+30.3 What I recommend you do now
+You have chosen CUDA/HPC Software Engineer as your career objective. This type of performance investigation is directly relevant to that objective.
+
+You are studying more than CUDA syntax. You are learning how to connect:
+CUDA C++ source code
+          |
+          V
+Compiler-generated SASS
+          |
+          V
+Warp scheduling and dependencies
+          |
+          V
+GPU memory hierarchy
+          |
+          V
+Hardware performance counters
+          |
+          V
+Evidence-based optimization
+
+
+That is the kind of reasoning you should develop throughout your CUDA/HPC studies.
+
+You have spent considerable time collecting these screenshots. From this point onward, I would prioritize studying and understanding the data rather than collecting additional screenshots indiscriminately.
+
+Continue studying the 2048 × 2048 results first, as you originally planned. Then study this 4096 × 2048 analysis, particularly the L2 capacity boundary, scoreboard dependencies, scheduler statistics, and profiling inconsistencies.
+
+Do not rush to finish the project at the expense of understanding it. At the same time, do not feel that you must memorize every low-level performance counter before moving forward. Focus on understanding the relationships between the important metrics and being able to explain them independently.
+
+That will give you a much stronger foundation for your subsequent CUDA/HPC projects.
 
 </pre>
