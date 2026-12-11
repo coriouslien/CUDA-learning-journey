@@ -2942,11 +2942,17 @@ The immediate goal should be to understand the existing kernel, establish reliab
 The following NVIDIA resources are particularly relevant to the concepts covered in this analysis.
 Reference	Recommended subjects
 <a href="https://docs.nvidia.com/nsight-compute/ProfilingGuide/?utm_source=chatgpt.com"> Nsight Compute Profiling Guide: Replay, cache control, metrics, memory hierarchy, warp stalls</a>
+          
 <a href="https://docs.nvidia.com/nsight-compute/NsightComputeCli/?utm_source=chatgpt.com">Nsight Compute CLI Documentation: Profiling options, sections, CSV export</a>
+          
 <a href="https://docs.nvidia.com/cuda/cuda-c-best-practices-guide/?utm_source=chatgpt.com">CUDA C++ Best Practices Guide: Effective bandwidth, coalescing, shared-memory banks</a>
+          
 <a href="https://docs.nvidia.com/cuda/blackwell-tuning-guide/?utm_source=chatgpt.com">Blackwell Tuning Guide: SM resources, occupancy, architecture-specific optimization</a>
+          
 <a href="https://docs.nvidia.com/cuda/cuda-programming-guide/?utm_source=chatgpt.com">CUDA C++ Programming Guide: CUDA execution model, memory model, synchronization</a>
+          
 <a href="https://docs.nvidia.com/nsight-compute/ReleaseNotes/?utm_source=chatgpt.com">Nsight Compute Release Notes: Profiler limitations and version-specific issues</a>
+          
 
 Your uploaded screenshots are the primary source for the numerical measurements throughout this analysis. NVIDIA documentation provides the supporting architectural and profiling concepts.
 
