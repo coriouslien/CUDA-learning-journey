@@ -2940,7 +2940,6 @@ I do not recommend implementing every proposed optimization in Section 23 before
 The immediate goal should be to understand the existing kernel, establish reliable measurements, and complete your documentation.
 29. References
 The following NVIDIA resources are particularly relevant to the concepts covered in this analysis.
-Reference	Recommended subjects
 <a href="https://docs.nvidia.com/nsight-compute/ProfilingGuide/?utm_source=chatgpt.com"> Nsight Compute Profiling Guide: Replay, cache control, metrics, memory hierarchy, warp stalls</a>
           
 <a href="https://docs.nvidia.com/nsight-compute/NsightComputeCli/?utm_source=chatgpt.com">Nsight Compute CLI Documentation: Profiling options, sections, CSV export</a>
@@ -2954,7 +2953,7 @@ Reference	Recommended subjects
 <a href="https://docs.nvidia.com/nsight-compute/ReleaseNotes/?utm_source=chatgpt.com">Nsight Compute Release Notes: Profiler limitations and version-specific issues</a>
           
 
-Your uploaded screenshots are the primary source for the numerical measurements throughout this analysis. NVIDIA documentation provides the supporting architectural and profiling concepts.
+The uploaded screenshots are the primary source for the numerical measurements throughout this analysis. NVIDIA documentation provides the supporting architectural and profiling concepts.
 
 30. Final assessment
 30.1 Current implementation evaluation
