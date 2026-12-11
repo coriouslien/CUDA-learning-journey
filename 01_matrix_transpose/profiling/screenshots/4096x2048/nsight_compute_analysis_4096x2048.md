@@ -1855,8 +1855,45 @@ Misc	Other classified scheduling conditions	Low
 
 17.6 Comparing the dominant stalls
 The following chart uses the exact reported long-scoreboard values and approximate visual readings for the smaller bars.
+Long scoreboard:
+Cold cache: 45.1
+Warm cache: 28.2
+Barrier:
+Cold cache: 5.6
+Warm cache: 7.8
+Short scoreboard:
+Cold cache: 2.1
+Warm cache: 2.0
+Wait:
+Cold cache: 1.9
+Warm cache: 1.9
+MIO throttle:
+Cold cache: 0.8
+Warm cache: 1.8
+Selected:
+Cold cache: 1.0
+Warm cache: 1.0
+Cycles per issued warp instruction. Smaller values are approximate readings from the graphs.
+Notice that the barrier stall becomes more prominent in the warm-cache configuration.
+
+That does not necessarily mean your barrier implementation became worse. Other waiting times decreased, and warps may reach the barrier at different times as cache behavior changes.
+17.7 Why barrier stalls occur
+Your kernel follows this logical structure:
+for (int j = 0; j < TILE_DIM; j += BLOCK_ROWS) {
+    tile[threadIdx.y + j][threadIdx.x] =
+        in[(y + j) * width + x];
+}
+
+__syncthreads();
+
+for (int j = 0; j < TILE_DIM; j += BLOCK_ROWS) {
+    out[(y + j) * height + x] =
+        tile[threadIdx.x][threadIdx.y + j];
+}
 
 
+The synchronization ensures that every participating thread has completed its shared-memory writes before other threads read the transposed tile.
+Why warps wait at a block barrier:
 
 
 
