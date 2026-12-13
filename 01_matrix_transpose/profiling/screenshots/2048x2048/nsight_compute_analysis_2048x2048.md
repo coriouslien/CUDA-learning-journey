@@ -549,6 +549,16 @@ I would not attempt to reverse-engineer their exact Blackwell implementation
 from these abbreviated names alone; their metric descriptions in the Raw or 
 Metric Details view are the appropriate source for finer architectural 
 interpretation.
+
+The DRAM sector throughput decreased dramatically from 78.17% under cold-cache conditions 
+to 0.03% under warm-cache conditions, representing a relative reduction of approximately
+99.96%. Since the combined input and output working set of 32 MiB is smaller than the 
+RTX 5080's 64 MiB L2 cache capacity, this observation is consistent with substantial L2 cache
+reuse. Despite the significant reduction in DRAM sector throughput, overall memory throughput
+remained relatively high, suggesting that other resources within the GPU memory hierarchy
+continued to be heavily utilized. Further examination of L2 hit rates and actual DRAM
+read/write traffic is required to confirm this explanation.
+          
 7. Roofline analysis
 7.1 What is the Roofline Model?
 The Roofline Model relates arithmetic performance to arithmetic intensity and 
