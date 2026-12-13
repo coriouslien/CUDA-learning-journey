@@ -447,6 +447,7 @@ XU             Special-function execution pipeline
 
 The exact division of instructions among physical pipelines is architecture-dependent. 
 Do not assume that every integer opcode executes exclusively on a unit labeled ALU.
+          
 Why is LSU utilization the highest?
 The kernel primarily performs data movement:
 tile[ty + j][tx] = input[index];
@@ -474,7 +475,15 @@ not necessarily indicate greater address divergence. Since both configurations e
 same kernel with identical matrix dimensions, the increase may be associated with a higher
 instruction execution rate over fewer clock cycles. Further examination of raw ADU instruction
 counts and the corresponding cycle normalization is necessary to confirm this hypothesis.
-          
+
+The ALU-heavy pipeline utilization increased from 5.78% under cold-cache conditions to 10.84%
+under warm-cache conditions, representing an increase of approximately 87.54%. Although matrix
+transpose does not perform floating-point arithmetic on matrix elements, integer arithmetic and
+logical operations are required for thread indexing, address generation, boundary checking, and
+loop control. The increased pipeline utilization may be associated with reduced memory 
+dependency stalls and more frequent instruction execution. Further investigation of raw 
+pipeline activity counters and cycle normalization is required to confirm this hypothesis.
+
 6.2 Memory throughput breakdown
 Hardware metric                         Cold     Warm
 DRAM cycles active                      86.94%   0.04%
