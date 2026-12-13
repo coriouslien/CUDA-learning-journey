@@ -356,6 +356,7 @@ L2 throughput               48.71%      84.64%
 DRAM throughput             86.94%      0.04%
 Average SM active cycles    43,066.69   21,418.30
 DRAM frequency              14.74 GHz   14.77 GHz
+          
 5.3 Cold-cache interpretation
 The cold-cache report contains:
 Compute Throughput: 30.05%
@@ -484,6 +485,24 @@ loop control. The increased pipeline utilization may be associated with reduced 
 dependency stalls and more frequent instruction execution. Further investigation of raw 
 pipeline activity counters and cycle normalization is required to confirm this hypothesis.
 
+The L1 data-pipeline LSU wavefront throughput increased from 16.22% under cold-cache 
+conditions to 31.14% under warm-cache conditions, representing an increase of approximately
+91.99%. This metric measures the normalized processing rate of LSU-related wavefronts,
+including global and shared-memory operations. Since both configurations execute the same
+matrix transpose kernel, the higher throughput may result from similar amounts of memory-
+processing work being completed over fewer elapsed cycles rather than an increase in the 
+number of wavefronts. Further analysis of raw wavefront counts, elapsed L1/TEX cycles, 
+and shared-memory bank conflicts is necessary to confirm this explanation.
+
+A wavefront is a unit of memory-processing work that can be handled together by a particular
+L1/TEX pipeline stage in one processing cycle. A memory request may require multiple 
+wavefronts when its processing requirements exceed the hardware's capacity for a single
+wavefront. Excessive wavefronts can introduce additional processing overhead and reduce 
+memory access efficiency.
+In general, a greater number of wavefronts required to process the same amount of useful 
+data can degrade performance because of additional pipeline processing overhead.
+          
+          
 6.2 Memory throughput breakdown
 Hardware metric                         Cold     Warm
 DRAM cycles active                      86.94%   0.04%
