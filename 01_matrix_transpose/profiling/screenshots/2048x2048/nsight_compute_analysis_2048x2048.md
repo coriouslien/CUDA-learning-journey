@@ -467,6 +467,14 @@ and:
 These indexing expressions require integer arithmetic and address generation.
 Later, in the SASS analysis, we will see that integer instructions account for 
 a substantial fraction of the executed instruction mix.
+
+ADU instruction throughput increased from 21.87% under cold-cache conditions to 40.67% under
+warm-cache conditions, representing an increase of approximately 85.96%. This increase does 
+not necessarily indicate greater address divergence. Since both configurations execute the 
+same kernel with identical matrix dimensions, the increase may be associated with a higher
+instruction execution rate over fewer clock cycles. Further examination of raw ADU instruction
+counts and the corresponding cycle normalization is necessary to confirm this hypothesis.
+          
 6.2 Memory throughput breakdown
 Hardware metric                         Cold     Warm
 DRAM cycles active                      86.94%   0.04%
