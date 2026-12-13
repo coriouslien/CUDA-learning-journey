@@ -517,6 +517,7 @@ L1 data-pipeline LSU wavefronts         16.22%    31.14%
 L1 data bank writes                     5.01%     9.28%
 L1 data bank reads                      5.01%     9.28%
 L2 sectors filled from device memory    39.05%    0.01%
+          
 L2: Xbar2lts Cycles Active
 This is the most significant memory-throughput breakdown metric for the warm-cache
 configuration.
@@ -558,7 +559,29 @@ reuse. Despite the significant reduction in DRAM sector throughput, overall memo
 remained relatively high, suggesting that other resources within the GPU memory hierarchy
 continued to be heavily utilized. Further examination of L2 hit rates and actual DRAM
 read/write traffic is required to confirm this explanation.
+
+The L1 data bank read and write throughput increased from 5.01% under cold-cache conditions 
+to 9.28% under warm-cache conditions, representing an increase of approximately 85.23%. The
+identical reported read and write percentages are consistent with the balanced data movement
+characteristics of the shared-memory matrix transpose algorithm. The higher throughput under
+warm-cache conditions may result from similar amounts of bank-access work being processed over
+fewer elapsed cycles. Further examination of raw bank-access counts and elapsed L1/TEX cycles
+is required to confirm this hypothesis.
+
+The L2 sector fill throughput from device memory decreased from 39.05% under cold-cache
+conditions to 0.01% under warm-cache conditions. This substantial reduction is consistent 
+with effective L2 cache reuse, which reduces the need to retrieve data from DRAM. The result 
+also correlates with the significant reduction in DRAM sector throughput observed under 
+warm-cache conditions. Raw sector counts and L2 hit rates should be examined to confirm the
+extent of cache reuse.
           
+Sector, cache line, request, and wavefront four concepts separately:
+Terminology      What it represents
+Request          A command requesting memory work
+Sector           An aligned 32-byte memory region
+Cache line       A 128-byte region consisting of four sectors
+Wavefront        A unit of pipeline processing work
+
 7. Roofline analysis
 7.1 What is the Roofline Model?
 The Roofline Model relates arithmetic performance to arithmetic intensity and 
