@@ -877,7 +877,7 @@ concept, but concentrate the detailed performance analysis on memory bandwidth, 
 wavefronts, and data movement rather than floating-point throughput.
 
 Official reference: 
-<a href="https://docs.nvidia.com/nsight-compute/ProfilingGuide/index.html?utm_source=chatgpt.com#roofline-charts">NVIDIA Nsight Compute Profiling Guide — Roofline Charts</a>
+<a href="https://docs.nvidia.com/nsight-compute/ProfilingGuide/index.html?utm_source#roofline-charts">NVIDIA Nsight Compute Profiling Guide — Roofline Charts</a>
          
 The sloped portion represents a bandwidth limitation. The horizontal portion 
 represents the compute throughput ceiling.
@@ -1641,9 +1641,170 @@ Shared Memory Load                 L1 Cache Activities
           L1/TEX and Shared Memory resources
                  |                    |
                  -----------------------
-                              |
-                              V
+                            |
+                            V
          B0   B1   B2   B3   <strong><ins>B4</ins></strong>   B5   B6   B7
+Completion for Physical Bank Resources
+Simplified conceptual illustration of cross-client contention, not an exact Blackwell 
+circuit diagram.
+
+The shared-memory padding cannot guarantee the elimination of this second type of conflict.
+Characteristics              Intra-warp conflicts             Cross-client conflicts
+Caused by                    Thread memory access pattern     Simultaneous hardware activity
+Influenced by                Yes                              Not directly
+shared-memory padding
+----------------------------------------------------------------------------------------
+Can vary with execution      Generally not for an             Yes
+timing                       identical access pattern
+----------------------------------------------------------------------------------------
+Can appear in Nsight         Yes                              Yes
+Compute Details page
+----------------------------------------------------------------------------------------
+4. Why does warm cache have more bank conflicts?
+Recall the metrics we have studied.
+Metric                        Cold cache     Warm cache   Warm / Cold
+Average SM Active Cycles      43,066.69      21,418.30    0.50×
+LSU Wavefront Throughput      16.22%         31.14%       1.92×
+L1 Data Bank Writes           5.01%          9.28%        1.85×
+L1 Data Bank Reads            5.01%          9.28%        1.85×
+Memory Busy                   39.15%         71.73%       1.83×
+DRAM Sectors                  78.17%         0.03%        0.00038×
+Shared-load bank conflicts    231            542          2.35×
+
+A plausible explanation is that warm-cache execution allows memory operations to progress 
+at a higher rate, increasing the opportunity for different clients to compete for the 
+physical memory banks.
+          
+Warm-cache conditions
+        |
+        V
+Reduced DRAM traffic
+        |
+        V   
+Potentially reduced memory access latency
+        |
+        V
+Higher rate of memory operations
+        |
+        V
+Greater opportunity for simultaneous bank accesses
+        |
+        V
+Potential increase in cross-client bank conflicts
+
+Proposed explanation, not yet a confirmed causal relationship for the kernel.
+The important difference from our previous discussions is that these are actual conflict
+counts, not throughput percentages. Therefore, fewer elapsed cycles alone cannot explain 
+the increase. Changes in execution timing and resource contention are plausible contributing
+factors.
+5. Are 231 and 542 bank conflicts significant?
+Before worrying about these numbers, we should compare them with the total amount of 
+shared-memory work performed by the kernel.
+
+The matrix contains:
+2048 x 2048=4,194,304
+
+Assuming each element is loaded once from shared memory and each warp executes scalar FP32
+loads with 32 active threads:
+4,194,304 elements / 32 threads = 131,072 warps
+
+The theoretical number of shared-memory warp load requests is 131,072.
+Metric                                    Cold cache    Warm cache
+Theoretical shared-load requests          131,072       131,072
+Measured bank conflicts                   231           542
+Conflicts per 100 theoretical requests	  0.176         0.414
+Reported conflict count relative to theoretical shared-load requests
+Cold cache ------------------                                                0.176%
+Warm cache ----------------------------------------------------------------- 0.414%
+0%                                     0.5%                                  1%
+
+Scale: 0–1%. Estimated normalization, not the measured percentage of requests 
+experiencing conflicts.
+Although the warm-cache conflict count is more than double the cold-cache count, both values
+appear very small relative to the theoretical number of requests.
+
+This calculation should be verified using the actual shared-load request counts from the
+profiling report.
+6. How to confirm that the shared-memory padding works
+To learn about Nsight Compute.
+
+There is a distinction between the Details page and the Source page.
+Nsight Compute page                     Bank conflict information
+Details — Memory Workload Analysis	Aggregate hardware conflicts, including 
+                                        cross-client contention
+Source — Source Counters                Conflicts attributable to individual instruction 
+                                        access patterns
+
+NVIDIA explicitly documents this distinction. 
+Go to the Source page and examine the shared-memory load instructions (LDS).
+Look for the following metrics:
+L1 Wavefronts Shared
+L1 Wavefronts Shared Ideal
+L1 Wavefronts Shared Excessive
+L1 Conflicts Shared N-Way
+In particular:
+Excessive Wavefronts
+= Actual Wavefronts - Ideal Wavefronts
+
+If we find zero excessive shared-memory wavefronts attributable to the transpose load
+instructions on the Source page, that would support the conclusion that the padding
+successfully eliminates access-pattern-induced bank conflicts.
+
+The small nonzero counts on the Details page could then be explained by additional hardware contention.
+7. Comparison with an unpadded matrix transpose
+Imagine that you had declared:
+__shared__ float tile[32][32];
+For the conventional column-wise scalar FP32 load, we would theoretically expect a 32-way 
+bank conflict.
+Property                                      Unpadded      Padded
+Shared-memory row stride                      32            33
+Banks accessed per illustrated warp load      1             32
+Ideal wavefronts per request                  1             1
+Expected wavefronts per request               32            1
+Expected excessive wavefronts per request     31            0
+
+For the entire matrix, the unpadded implementation would theoretically generate:
+131,072 x 31=4,063,232
+
+excessive shared-memory load wavefronts, assuming the described scalar access pattern.
+
+Compare that theoretical overhead with the current measured aggregate conflict counts of 
+231 and 542. They are different metrics, but the scale illustrates why the current counts 
+are not particularly alarming.
+          
+8. Should we optimize these bank conflicts?
+At this stage, we would not recommend modifying the kernel to eliminate these small 
+remaining counts.
+First, examine the following metrics when we reach them:
+Metric                        Purpose
+Shared-load requests          Establish the amount of shared-memory work
+Shared-load wavefronts        Measure pipeline processing work
+Excessive shared wavefronts   Identify access-pattern inefficiency
+Shared-store bank conflicts   Investigate write-side contention
+Short Scoreboard stalls       Investigate possible shared-memory dependency latency
+Kernel duration               Determine actual performance impact
+
+There is currently insufficient evidence that these small conflict counts constitute a
+meaningful performance bottleneck.
+
+The measured shared-load bank conflicts increased from 231 under cold-cache conditions 
+to 542 under warm-cache conditions. Although the kernel uses a padded shared-memory 
+layout designed to eliminate intra-warp bank conflicts, Nsight Compute's aggregate bank
+conflict counters can also include contention between clients accessing the same physical
+memory banks. The higher memory-processing activity under warm-cache conditions may 
+contribute to increased contention. However, both conflict counts are relatively small 
+compared with the theoretical number of shared-memory load requests. Source-level excessive
+wavefront metrics should be examined to confirm the effectiveness of shared-memory padding.
+
+10. References worth studying
+I particularly recommend the first reference because the programmer encountered almost exactly the same problem as you.
+- <a href="https://forums.developer.nvidia.com/t/ncu-detects-bank-conflicts-in-matrix-transposition-after-padding/239100/6?utm_source">NVIDIA Developer Forum — Ncu detects bank conflicts in matrix transposition after padding</a>
+- <a gref="https://docs.nvidia.com/nsight-compute/ComputeTriage/?utm_source">NVIDIA Nsight Compute — Compute Triage Guide</a>
+- <a href="https://docs.nvidia.com/cuda/cuda-c-best-practices-guide/index.html?utm_source=">NVIDIA CUDA C++ Best Practices Guide — Shared Memory</a>
+The most important lesson is that a conflict-free shared-memory access pattern does not necessarily guarantee zero aggregate hardware bank conflicts.
+
+Your padding addresses the conflicts caused by your algorithm's memory access pattern. Additional conflicts can arise from competition for physical hardware resources during execution.
+          
 
           
 10.5 Why are there still bank conflicts?
@@ -3541,17 +3702,17 @@ For your current project, the priority should remain understanding and documenti
 I recommend using the following official NVIDIA resources alongside your screenshots.
           
 Reference	Subject to study
-<a href="https://docs.nvidia.com/nsight-compute/ProfilingGuide/?utm_source=chatgpt.com">Nsight Compute Profiling Guide, Metric structure, memory tables, scheduler statistics and warp states</a>
+<a href="https://docs.nvidia.com/nsight-compute/ProfilingGuide/?utm_source">Nsight Compute Profiling Guide, Metric structure, memory tables, scheduler statistics and warp states</a>
           
-<a href="https://docs.nvidia.com/nsight-compute/NsightComputeCli/?utm_source=chatgpt.com">Nsight Compute CLI Guide, Cache control, replay and profiling options</a>
+<a href="https://docs.nvidia.com/nsight-compute/NsightComputeCli/?utm_source">Nsight Compute CLI Guide, Cache control, replay and profiling options</a>
           
-<a href="https://docs.nvidia.com/cuda/cuda-c-best-practices-guide/?utm_source=chatgpt.com">CUDA C++ Best Practices Guide Coalescing, effective bandwidth, shared memory and occupancy</a>
+<a href="https://docs.nvidia.com/cuda/cuda-c-best-practices-guide/?utm_source">CUDA C++ Best Practices Guide Coalescing, effective bandwidth, shared memory and occupancy</a>
           
-<a href="https://docs.nvidia.com/cuda/blackwell-tuning-guide/?utm_source=chatgpt.com"> Blackwell Tuning Guide, Blackwell architecture and resource limitations</a>
+<a href="https://docs.nvidia.com/cuda/blackwell-tuning-guide/?utm_source"> Blackwell Tuning Guide, Blackwell architecture and resource limitations</a>
           
-<a href="https://docs.nvidia.com/cuda/cuda-programming-guide/?utm_source=chatgpt.com"> CUDA Programming Guide, Execution model, memory hierarchy and synchronization</a>
+<a href="https://docs.nvidia.com/cuda/cuda-programming-guide/?utm_source"> CUDA Programming Guide, Execution model, memory hierarchy and synchronization</a>
           
-<a href="https://docs.nvidia.com/nsight-compute/Archives/index.html?utm_source=chatgpt.com">NVIDIA Nsight Compute Archives, Documentation corresponding to your installed profiler version</a>
+<a href="https://docs.nvidia.com/nsight-compute/Archives/index.html?utm_source">NVIDIA Nsight Compute Archives, Documentation corresponding to your installed profiler version</a>
 
 Prefer the archived Nsight Compute 2025.2 documentation when investigating exact metric definitions, because metric naming and profiler rules can change across versions.
 
