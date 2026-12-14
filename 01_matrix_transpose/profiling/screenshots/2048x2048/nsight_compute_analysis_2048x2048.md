@@ -602,7 +602,7 @@ AI        Arithmetic intensity
   Performance (FLOP/s)
    ^
    │                        Compute ceiling
-   │                     ●──────────────────────
+   │                     x──────────────────────
    │                   ╱ │
    │                 ╱   │
    │  Bandwidth    ╱     │
@@ -616,7 +616,88 @@ AI        Arithmetic intensity
    └─────────────────────┴──────────────────────>
                      Ridge point
              Arithmetic Intensity (FLOP/Byte)
+The purpose of this diagram roofline model:
 
+Is my CUDA kernel's performance limited by the speed of data movement or by the speed of
+mathematical computation?
+
+This is particularly relevant to your 2048 × 2048 matrix transpose because the kernel performs
+extensive data movement but essentially no floating-point arithmetic on the matrix elements.
+Understanding the two axes:
+a). Y-axis: Performance (FLOP/s)
+FLOP stands for floating-point operation.
+FLOP/s means the number of floating-point operations performed per second.
+For example:
+float c = a + b;       // 1 FLOP
+float d = a * b;       // 1 FLOP
+float e = fmaf(a,b,c); // 2 FLOPs
+
+Unit         Floating-point operations per second
+FLOP/s       1
+GFLOP/s      1 billion
+TFLOP/s      1 trillion
+
+b). X-axis: Arithmetic Intensity (FLOP/byte)
+Arithmetic intensity measures how much floating-point computation is performed for each byte 
+of data transferred at the memory level being analyzed.
+AI = (Floating-point operations) /  Bytes transferred
+
+For example:
+FLOPs performed        Bytes transferred        Arithmetic intensity
+100                    100                      1 FLOP/byte
+1,000                  100                      10 FLOP/byte
+10,000                 100                      100 FLOP/byte
+
+Moving toward the right means performing more mathematical computation relative to the amount
+of data moved.
+
+Arithmetic intensity is not how fast your kernel runs. It describes the relationship between
+computation and data movement.
+          
+Why does the bandwidth ceiling slope upward?
+Suppose we have a hypothetical GPU with the following hardware specifications:
+Hardware capability	Value
+Peak memory bandwidth	1 TB/s
+Peak FP32 computation	50 TFLOP/s
+
+These are illustrative numbers to make the mathematics easier, not the measured specifications
+of the RTX 5080.
+If the kernel has an arithmetic intensity of 1 FLOP/byte:
+P = Bandwidth x  AI
+= 10^12 bytes/s x 1 FLOP/byte
+= 10^12 FLOP/s
+=1 TFLOP/s
+
+Now suppose your kernel performs more arithmetic for each byte transferred.
+Arithmetic intensity   Memory bandwidth     Maximum performance allowed by bandwidth
+1 FLOP/byte            1 TB/s               1 TFLOP/s
+5 FLOP/byte            1 TB/s               5 TFLOP/s
+10 FLOP/byte           1 TB/s               10 TFLOP/s
+20 FLOP/byte           1 TB/s               20 TFLOP/s
+50 FLOP/byte           1 TB/s               50 TFLOP/s
+The higher you move along the Y-axis, the greater the floating-point computational 
+performance.
+
+ TFLOP/s
+  50 ┤                                      x 50 TFLOP/s
+     │                                    ╱
+  40 ┤┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄╱┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄
+     │                                ╱
+  30 ┤┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄╱┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄
+     │                            ╱
+  20 ┤┄┄┄┄┄┄┄┄┄┄┄┄┄┄x 20 TFLOP/s╱┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄
+     │            ╱
+  10 ┤┄┄┄┄┄┄x 10 TFLOP/s┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄
+     │   x 5 TFLOP/s
+   0 ┼───┴──────┴──────┴──────┴──────┴──────┴──────┴────────►
+     0  5 10    20     30     40     50     60     70
+                 Arithmetic intensity (FLOP/byte)
+
+
+
+
+       
+          
 The sloped portion represents a bandwidth limitation. The horizontal portion 
 represents the compute throughput ceiling.
 
