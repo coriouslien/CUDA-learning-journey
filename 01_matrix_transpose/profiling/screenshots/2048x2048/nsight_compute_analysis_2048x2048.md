@@ -1528,35 +1528,78 @@ Each lane maps to a distinct bank.
 
 Unpadded [32][32]   Padded [32][33]
 Bank accessed by each warp lane
-Lane 0   Lane 1   Lane 2   Lane 3   Lane 4   Lane 5   Lane 6    Lane 7
-B0       B1       B2       B3       B4       B5       B6        B7
-Lane 8   Lane 9   Lane 10  Lane 11  Lane 12  Lane 13  Lane 14   Lane 15
-B8       B9       B10      B11      B12      B13      B14       B15
-Lane 16  Lane 17  Lane 18  Lane 19  Lane 20  Lane 21  Lane 22   Lane 23
-B16      B17      B18      B19      B20      B21      B22       B23
-Lane 24  Lane 25   Lane 26  Lane 27  Lane 28 Lane 29  Lane 30   Lane 31
-B24      B25       B26      B27      B28     B29      B30       B31
+Lane 0     Lane 1     Lane 2     Lane 3     Lane 4     Lane 5     Lane 6      Lane 7
+B0         B1         B2         B3         B4         B5         B6          B7
+Lane 8     Lane 9     Lane 10    Lane 11    Lane 12    Lane 13    Lane 14     Lane 15
+B8         B9         B10        B11        B12        B13        B14         B15
+Lane 16    Lane 17    Lane 18    Lane 19    Lane 20    Lane 21    Lane 22     Lane 23
+B16        B17        B18        B19        B20        B21        B22         B23
+Lane 24    Lane 25    Lane 26    Lane 27    Lane 28    Lane 29    Lane 30     Lane 31
+B24        B25        B26        B27        B28        B29        B30         B31
 
 District bank accessed: 32
 Idealize conflict degree: 1-way
 bank(lane) = (33 x lane) mode 32
 
 This is the fundamental reason for adding one column of padding.
-10.4 Your measured shared-memory results
-Metric	Cold cache	Warm cache
-Shared-load instructions	131,072	131,072
-Shared-load requests	131,072	131,072
-Shared-load wavefronts	131,347	131,573
-Shared-load bank conflicts	231	542
-Shared-store instructions	131,072	131,072
-Shared-store requests	131,072	131,072
-Shared-store wavefronts	131,072	131,072
-Shared-store bank conflicts	0	0
-Other wavefronts	69,631	69,663
-Other bank conflicts	64	3
+                   
+10.4 The measured shared-memory results
+Metric                        Cold cache	Warm cache
+Shared-load instructions      131,072             131,072
+Shared-load requests          131,072             131,072
+Shared-load wavefronts        131,347             131,573
+Shared-load bank conflicts    231                 542
+Shared-store instructions     131,072             131,072
+Shared-store requests         131,072             131,072
+Shared-store wavefronts       131,072             131,072
+Shared-store bank conflicts   0                   0
+Other wavefronts              69,631              69,663
+Other bank conflicts          64                  3
 Total wavefronts	332,050	332,308
 Total bank conflicts	295	545
 Total shared-memory throughput (% Peak)	8.46%	15.69%
+
+Comparison of shared-load bank conflicts:
+Cold cache    231
+Warm cache    542
+Warm / Cold ratio      2.35×
+Additional conflicts   311
+
+The warm-cache configuration has approximately 134.63% more reported bank conflicts.
+However, this raises two important questions:
+- Why are there any bank conflicts when we have already padded shared memory?
+- Why does changing the global memory cache condition affect the measured shared-memory 
+bank conflicts when the shared-memory access pattern remains unchanged?
+                   
+Should the padded shared memory have bank conflicts?
+Recall the shared-memory declaration:
+__shared__ float tile[32][33];
+
+And the shared-memory load:
+tile[threadIdx.x][threadIdx.y + j]
+
+The shared-memory bank index is calculated as:
+Bank = (33x+y+j) mod 32
+Since:
+33 mod 32 = 1
+
+We can simplify this to:
+Bank=(x+y+j) mod 32
+
+For simplicity, assume threadIdx.y = 0 and j = 0.
+Thread    Shared-memory address       Bank
+0         tile[0][0]                  0
+1         tile[1][0]                  1
+2         tile[2][0]                  2
+3         tile[3][0]                  3
+...       ...                       ...
+30        tile[30][0]                30
+31        tile[31][0]                31
+Padded shared-memory access
+Padded shared-memory access:
+= = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = 
+| | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | |
+<strong>= = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = =</strong>
 
 10.5 Why are there still bank conflicts?
 We might reasonably expect every bank conflict counter to be zero because we 
