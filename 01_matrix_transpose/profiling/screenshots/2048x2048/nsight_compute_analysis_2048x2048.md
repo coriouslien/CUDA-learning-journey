@@ -750,7 +750,7 @@ performance.
 left.
 The entire Roofline Model can be expressed using one equation:
 P_max =min(P_peak,BW x AI)
-```text
+
   Performance
    ▲
    │                                ┌───────────────────────────
@@ -877,7 +877,7 @@ wavefronts, and data movement rather than floating-point throughput.
 
 Official reference: 
 <a href="https://docs.nvidia.com/nsight-compute/ProfilingGuide/index.html?utm_source=chatgpt.com#roofline-charts">NVIDIA Nsight Compute Profiling Guide — Roofline Charts</a>
-          
+         
 The sloped portion represents a bandwidth limitation. The horizontal portion 
 represents the compute throughput ceiling.
 
