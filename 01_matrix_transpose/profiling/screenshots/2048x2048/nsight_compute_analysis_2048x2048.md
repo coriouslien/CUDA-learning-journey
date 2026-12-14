@@ -1597,10 +1597,55 @@ Thread    Shared-memory address       Bank
 31        tile[31][0]                31
 Padded shared-memory access
 Padded shared-memory access:
+32 threads in one warp:
 = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = 
 | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | |
 <strong><ins>= = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = =</strong></ins>
+Bank 0                                                                   Bank 31
+Expected wavefronts per scalar load request 1
+Expected intra-warp bank conflicts  0
+Therefore, mathematically, your shared-memory access pattern should be free of intra-warp 
+bank conflicts for these scalar FP32 accesses.
+So where do the 231 and 542 bank conflicts come from?
+          
+3. Two different types of bank conflicts
+There is one finding an NVIDIA developer forum discussion addressing almost exactly the same
+situation as this case.
 
+A CUDA programmer implemented a padded matrix transpose but still observed nonzero bank
+conflicts in Nsight Compute.
+
+NVIDIA explained that the L1 cache and shared memory are backed by the same physical memory
+banks. Multiple hardware clients accessing those banks simultaneously can introduce 
+additional conflicts, even when individual warp access patterns are conflict-free. 
+
+This distinction is extremely important.
+          
+3.1 Intra-warp bank conflicts
+These occur when multiple threads within the same warp access different addresses mapped to 
+the same shared-memory bank.
+Thread 0    Thread 1    Thread 2    Thread 3
+   |           |           |           |
+   -------------------------------------
+                     |
+                   Bank 0
+Four threads request different addresses in the same bank.Your shared-memory padding is
+designed to eliminate this type of conflict.  
+3.2 Cross-client bank conflicts
+These can occur when different hardware clients compete for the same physical memory banks.
+Warp A                             Another Client
+Shared Memory Load                 L1 Cache Activities
+        |                                 |
+        |                                 |
+       --------------------------------------
+          L1/TEX and Shared Memory resources
+                 |                    |
+                 -----------------------
+                              |
+                              V
+         B0   B1   B2   B3   <strong><ins>B4</ins></strong>   B5   B6   B7
+
+          
 10.5 Why are there still bank conflicts?
 We might reasonably expect every bank conflict counter to be zero because we 
 padded the shared-memory tile.
