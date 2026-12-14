@@ -1599,7 +1599,7 @@ Padded shared-memory access
 Padded shared-memory access:
 = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = 
 | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | |
-<strong>= = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = =</strong>
+<strong><ins>= = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = =</strong></ins>
 
 10.5 Why are there still bank conflicts?
 We might reasonably expect every bank conflict counter to be zero because we 
