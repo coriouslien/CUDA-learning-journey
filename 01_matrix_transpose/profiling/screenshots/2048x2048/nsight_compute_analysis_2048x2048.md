@@ -245,6 +245,7 @@ residency.
 
 The actual warm-cache measurements provide the evidence that the working set is 
 largely resident.
+          
 4.3 Kernel launch configuration
 The kernel uses:
 constexpr int TILE_DIM   = 32;
@@ -838,7 +839,7 @@ Excessive wavefronts              High
 Shared-memory bank conflicts      High
 Floating-point Roofline           Limited for pure transpose
 
-Why you should still learn the Roofline Model
+Why we should still learn the Roofline Model
 When we eventually study GEMM, CUTLASS, CuTe, and Tensor Core programming, the Roofline 
 Model will become considerably more useful.
 CUDA application                Typical arithmetic intensity     Potential limitation
@@ -884,7 +885,7 @@ represents the compute throughput ceiling.
 Hierarchical roofline charts can include separate bandwidth ceilings for different 
 memory levels, such as L1, L2 and DRAM.
           
-7.2 Why does your kernel achieve 0% FP32 performance?
+7.2 Why does the kernel achieve 0% FP32 performance?
 Both reports show:
 FP32 peak performance achieved: 0%
 FP64 peak performance achieved: 0%
@@ -893,7 +894,7 @@ Consider the actual operation:
 output[col * height + row] =
     input[row * width + col];
 
-You are moving floating-point values, not performing arithmetic on them.
+We are moving floating-point values, not performing arithmetic on them.
 
 There are no algorithmically required floating-point additions, multiplications,
 divisions, or fused multiply-add operations.
@@ -908,6 +909,7 @@ which explains the absence of a meaningful achieved floating-point performance p
 
 The square markers at the intersections of the roofline ceilings should not be 
 mistaken for the kernel's measured performance points.
+          
 7.3 Why is Tensor Core utilization zero?
 Tensor Cores are primarily designed for matrix arithmetic operations such as:
 D=A x B+C
@@ -919,7 +921,8 @@ That is a rearrangement of data, not matrix multiplication.
 The arithmetic operation tables showing zero operations across FP16, BF16, TF32, 
 FP8, INT8 and other Tensor Core modes are expected.
 There is no reason to optimize Tensor Core utilization in this implementation.
-7.4 What performance metric should you use instead?
+          
+7.4 What performance metric should we use instead?
 For a pure matrix transpose, the more informative performance measures are effective
 memory bandwidth, elapsed duration, physical DRAM traffic, L2 traffic, instruction 
 count and warp stall behavior.
@@ -940,6 +943,329 @@ Memory Busy                   39.15%        71.73%
 Max Bandwidth                 86.94%        84.64%
 Memory Pipes Busy             30.05%        55.69%
 
+Memory Busy: 39.15%(cold cache), 71.73%(warm cache):
+Metric                                 Cold cache     Warm cache
+L2 Compression Ratio                   0              0
+Memory Busy                            39.15%         71.73%
+DRAM Sectors                           78.17%         0.03%
+L2 Sectors Filled from Device Memory   39.05%         0.01%
+
+At first glance, the Memory Busy result may seem contradictory. However, reducing DRAM accesses
+does not necessarily reduce the utilization of the entire GPU memory subsystem. L2 cache reuse
+can actually increase the utilization of certain on-chip memory resources.
+          
+L2 Compression Ratio — why are both zero?
+What is L2 compression?
+L2 compression is a hardware feature that can represent certain data using fewer bytes without
+losing the original information.
+
+NVIDIA introduced hardware support for compute data compression with the Ampere architecture.
+It can potentially reduce memory traffic and improve effective memory bandwidth for 
+compressible data. 
+
+Consider a simplified example of a 32-byte sector containing eight FP32 elements, all zeros.
+Original data — 32 bytes
+0    0    0    0    0    0    0    0    0    0
+8 FP32 elements × 4 bytes = 32 bytes
+Hardware compression:
+------8 bytes-----===================24 bytes saved======================
+Compression Ratio = 32 / 8 = 4:1
+Hypothetical example to illustrate compression, not NVIDIA's actual compression encoding.
+          
+Not all data can be compressed effectively. Random data, for example, is generally more
+difficult to compress than data containing repetitive patterns.
+          
+Why does (L2 compression ratio) matrix transpose report zero?
+There are several possible reasons.
+Possible reason                       Explanation
+Compression was not enabled           Ordinary CUDA memory allocation does 
+for the allocation                    not explicitly request compute data compression.
+Data is not sufficiently              The matrix elements may not contain suitable patterns.
+compressible
+Hardware support                      Compute data compression support depends on the GPU.
+No compression activity               No relevant compression operations were recorded 
+                                      during profiling.
+
+CUDA provides a mechanism to request compressible memory on supported devices through its
+Driver API:
+CU_MEM_ALLOCATION_COMP_GENERIC
+
+This is used with cuMemCreate() and the CUDA Virtual Memory Management API. 
+
+If we allocate the device memory using the conventional approach:
+CHECK_CUDA(cudaMalloc(&d_in, bytes));
+CHECK_CUDA(cudaMalloc(&d_out, bytes));
+
+We are not explicitly requesting this compression feature.
+
+That is a plausible explanation for the results.
+          
+How can you confirm this?
+Look for these additional metrics in Nsight Compute:
+Metric                          Purpose
+L2 Compression Input Sectors    Number of sectors entering the compression unit
+L2 Compression Success Rate     Percentage of applicable compression attempts that succeed
+L2 Compression Ratio            Reported compression effectiveness
+
+If all three metrics are zero, particularly the input sector count, that would indicate that 
+no relevant compression activity was recorded.
+
+A reported compression ratio of zero does not mean that the data has been compressed to zero
+bytes.
+
+L2 compression versus L2 cache reuse
+These are two independent concepts.
+Concept                 Objective
+L2 compression          Reduce the physical data representation size
+L2 cache reuse          Avoid retrieving the same data repeatedly from DRAM
+L2 cache persistence    Give frequently reused data preferential cache retention
+
+The warm-cache configuration can achieve excellent L2 cache reuse without performing any L2
+compression.
+
+For the current matrix transpose project, I would not spend much time investigating 
+compression beyond understanding these fundamental concepts.
+
+Memory Busy — why is warm cache higher?
+Cold cache
+--------------------------                                             39.15%
+Warm cache
+--------------------------------------------------------------         71.73%
+Warm / Cold ratio     1.83×
+Relative increase     83.22%
+
+The reasoning is understandable. If we reuse data in L2 and avoid DRAM accesses, shouldn't
+Memory Busy decrease?
+The answer depends on which memory resources we are measuring.
+          
+What exactly is Memory Busy?
+The corresponding Nsight Compute metric has commonly been defined as:
+gpu__compute_memory_access_throughput.avg.pct_of_peak_sustained_elapsed
+
+NVIDIA describes the underlying metric as measuring internal activity within caches and DRAM. 
+Memory Busy is therefore not exclusively a measurement of DRAM utilization.
+It is a composite throughput metric that reflects utilization of memory-related hardware
+resources.
+
+NVIDIA distinguishes three important measurements in the Memory Workload Analysis section. 
+
+Metric              What it measures
+Memory Busy         Utilization of memory-processing hardware units
+Max Bandwidth       Utilization of communication bandwidth between memory units
+Memory Pipes Busy   Utilization of pipelines involved in issuing memory instructions
+
+We will need to verify the exact constituent counters for Memory Busy on the Blackwell GPU
+before identifying which particular resource is responsible for the increase.
+          
+Why does reusing L2 not eliminate memory work?
+Recall the padded shared-memory matrix transpose.
+tile[threadIdx.y + j][threadIdx.x] =
+    d_in[(y + j) * width + x];
+
+Then:
+d_out[(y + j) * height + x] =
+    tile[threadIdx.x][threadIdx.y + j];
+
+Regardless of whether the cache is cold or warm, the kernel still needs to perform the
+following logical memory operations:
+Memory operation                Cold cache     Warm cache
+Global memory loads             16 MiB         16 MiB
+Shared-memory stores            16 MiB         16 MiB
+Shared-memory loads	16 MiB      16 MiB         16 MiB
+Global memory stores            16 MiB         16 MiB
+Total logical data movement     64 MiB         64 MiB
+
+These are the algorithm's useful memory operations, not measured physical traffic at any 
+single level of the hierarchy.
+The fundamental difference is where the global memory data is supplied from and how quickly 
+the memory operations can progress.
+          
+Cold-cache versus warm-cache memory activity
+Cold-cache configuration:
+DRAM (GDDR7)
+|      ^
+|      | DRAM Traffic
+V      |    
+L2 Cache
+|      ^
+|      | 
+V      | 
+L1/TEX and Shared Memory
+|      ^
+|      | 
+V      | 
+SM Registers
+          
+DRAM Sectors   78.17%
+Memory Busy    39.15%
+The memory operations may progress more slowly because of DRAM access latency and bandwidth
+limitations.
+Warm-cache configuration:
+
+        ┌ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ┐
+        │               DRAM (GDDR7)                │
+        └ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ┬ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ┘
+                              ┆  Minimal traffic
+                              ┆
+        ┌─────────────────────┴─────────────────────┐
+        │          L2 cache — Cached data           │
+        └──────────────┬─────────────┬──────────────┘
+                       │             ^
+                       V             │
+        ┌──────────────┴─────────────┴──────────────┐
+        │         L1/TEX and shared memory          │
+        └──────────────┬─────────────┬──────────────┘
+                       │             ^
+                       V             │
+        ┌──────────────┴─────────────┴──────────────┐
+        │              SM / Registers               │
+        └───────────────────────────────────────────┘
+
+DRAM Sectors   0.03%
+Memory Busy    71.73%
+The on-chip memory resources may process memory operations at a higher rate because cached 
+data is more readily available.
+
+Conceptual explanation consistent with the measurements. The arrow widths are illustrative, 
+not measured bandwidth.
+Warm cache does not eliminate data movement. It eliminates the need for certain data 
+movements between DRAM and the on-chip memory hierarchy.
+          
+Understanding Memory Busy through a numerical example
+Suppose a hypothetical memory-processing unit must perform 4,000 units of work.
+Assume its peak rate is one unit of work per cycle.
+Cold cache  40.00%                Warm cache72.73%
+4,000 units of work               4,000 units of work
+10,000 elapsed cycles             5,500 elapsed cycles
+
+(4000 / 5500) x 100 = 72.73%
+
+Simplified hypothetical example of normalized hardware throughput, not the exact calculation 
+of the composite Memory Busy metric.
+Change the warm-cache elapsed cycles to 5,000.
+
+Notice that the utilization increases from 40% to 80%, even though the amount of work 
+remains unchanged.
+
+This is the same fundamental principle you encountered when studying ADU instructions, 
+ALU-heavy pipeline activity, and LSU wavefront throughput.
+          
+Connecting all the profiling results:
+Now look at the measurements we have studied.
+Metric                           Cold cache     Warm cache     Warm / Cold
+Memory Throughput                86.94%         84.64%         0.97×
+Average SM Active Cycles         43,066.69      21,418.30      0.50×
+ADU Instructions Executed        21.87%         40.67%         1.86×
+ALU-heavy Pipeline Active        5.78%          10.84%         1.88×
+LSU Wavefront Throughput         16.22%         31.14%         1.92×
+L1 Data Bank Writes              5.01%          9.28%          1.85×
+L1 Data Bank Reads               5.01%          9.28%          1.85×
+DRAM Sectors                     78.17%         0.03%          0.00038×
+L2 Sectors Filled from Device    39.05%         0.01%          0.00026×
+L2 Compression Ratio             0              0              —
+Memory Busy                      39.15%         71.73%        1.83×
+
+Selected metrics — percentage of peak utilization
+ADU Instructions Executed
+Cold   21.87%
+Warm   40.67%
+ALU-heavy Pipeline Active
+Cold   5.78%
+Warm   10.84%
+LSU Wavefront Throughput
+Cold  16.22%
+Warm  31.14%
+L1 Data Bank Reads/Writes
+Cold  5.01%
+Warm  9.28%
+Memory Busy
+Cold  39.15%
+Warm  71.73%
+DRAM Sectors
+Cold  78.17%
+Warm  0.03%
+L2 Sector Fills from DRAM
+Cold  39.05%
+Warm  0.01%
+
+Notice that most of the on-chip pipeline utilization metrics nearly doubled, whereas the 
+DRAM-related metrics decreased dramatically.
+
+This suggests a potentially important shift in the way your kernel utilizes the memory
+hierarchy.
+          
+Possible cause-and-effect relationship
+Warm-cache conditions
+        |
+        v
+Greater opportunity for L2 cache hits
+        |
+        v
+Fewer requests to DRAM
+        |
+        v
+Potentially reduced memory access latency
+        |
+        v
+Potentially fewer memory dependency stalls
+        |
+        v
+Warps progress through instructions more quickly
+        |
+        v
+Higher on-chip memory-processing throughput
+        |
+        v
+Higher Memory Busy percentage
+
+Performance hypothesis. The exact causal relationship requires confirmation from cache hit
+rates, elapsed cycles, kernel duration and warp stall statistics.
+          
+Is higher Memory Busy good or bad?
+It depends on the circumstances.
+Situation                    Interpretation
+Higher Memory Busy and       Potentially better resource utilization
+shorter kernel duration      utilization
+Higher Memory Busy and       Investigate excessive memory work or          
+longer kernel duration       contention
+Higher Memory Busy and       Potentially effective on-chip memory reuse
+fewer DRAM accesses
+Memory Busy                  Investigate possible memory hardware saturation
+approaching 100%          
+Lower Memory Busy            Not necessarily better; hardware may be waiting for data
+
+The objective is not necessarily to minimize Memory Busy.
+The objective is to complete the required memory operations efficiently and minimize 
+kernel execution time.
+
+L2 Compression Ratio
+Both cold-cache and warm-cache configurations reported an L2 compression ratio of zero. No
+compression benefit was demonstrated by this metric. The result does not imply an absence of 
+L2 cache reuse, because memory compression and cache reuse are independent mechanisms.
+Additional compression counters are required to determine whether compression was attempted.
+
+Memory Busy
+Memory Busy increased from 39.15% under cold-cache conditions to 71.73% under warm-cache
+conditions, representing a relative increase of approximately 83.22%. Despite the 
+substantial reduction in DRAM sector throughput, on-chip memory-processing resources may 
+have been utilized at a higher rate. This behavior is consistent with effective cache 
+reuse and potentially reduced memory access latency. Further analysis of memory subsystem
+counters and kernel duration is required to confirm this interpretation.
+
+Key concepts:
+Concept                Meaning
+Memory traffic         Amount of data moved
+Memory throughput      Rate at which memory work is performed
+Memory Busy            Normalized utilization of memory-processing resources
+Cache reuse            Avoiding repeated retrieval from lower memory levels
+Compression            Reducing the physical representation of data
+
+The most important:
+Warm cache can reduce DRAM utilization while increasing on-chip memory utilization. 
+These two observations are not contradictory.
+In fact, shifting useful memory work away from relatively slow DRAM toward faster on-chip
+memory resources is one of the fundamental objectives of GPU memory hierarchy optimization.
+          
 Memory Busy:
 Memory Busy indicates utilization of the hardware units involved in memory 
 processing.
@@ -956,20 +1282,22 @@ bandwidth pressure, and instruction throughput pressure.
 In the cold-cache case, the dominant pressure is DRAM. In the warm-cache case, 
 there is much higher utilization of the internal memory-processing resources, 
 especially those associated with L2.
+          
 8.2 Cache hit-rate comparison
 L2 cache hit rate — Memory Workload Analysis summary
 Cold cache:       0.26%
-Warm cache:      99.91%
+Warm cache:       99.91%
 
 L1/TEX cache hit rate:
 Cold cache:       0%
 Warm cache:       0%
+          
 What is a cache hit?
 A cache hit occurs when a requested memory sector can be serviced using data 
 already available in the corresponding cache.
+          
 What is a cache miss?
-A cache miss occurs when the relevant cache cannot service the request as a 
-hit.
+A cache miss occurs when the relevant cache cannot service the request as a hit.
 A request may then need to proceed to a lower level of the memory hierarchy.
 
 For an ordinary cacheable global load:         
@@ -1019,6 +1347,7 @@ The L1 hit rate of 0% is consistent with a streaming workload and limited L1 reu
 The screenshots alone do not establish the exact cache-allocation policy selected 
 for the global-load instructions; inspecting their SASS modifiers or running a 
 cache-policy experiment would provide additional evidence.
+                   
 Spatial locality vs. temporal locality
 These are two concepts that we should understand thoroughly.
 Concept             Meaning                              The transpose
@@ -1056,6 +1385,7 @@ and hardware behavior.
 
 In the particular global load and store results, the recorded instruction and 
 request counts are equal.
+                   
 9.3 What is a sector?
 In the memory tables used here, a sector represents 32 bytes of memory.
 For a single-precision matrix:
@@ -1066,13 +1396,13 @@ A warp containing 32 threads, each accessing one consecutive 4-byte element, req
 32 x 4=128 bytes
 
 That corresponds to four 32-byte sectors when appropriately aligned.
-```text
+
                                          32 warp lanes
 ┌─┬─┬─┬─┬─┬─┬─┬─┬─┬─┬──┬──┬──┬──┬──┬──┬──┬──┬──┬──┬──┬──┬──┬──┬──┬──┬──┬──┬──┬──┬──┬──┐
 │0│1│2│3│4│5│6│7│8│9│10│11│12│13│14│15│16│17│18│19│20│21│22│23│24│25│26│27│28│29│30│31│
 └──┴──┴──┴──┴─┴─┴─┴─┴──┴──┴──┴──┴──┴──┴──┴──┴──┴──┴──┴──┴──┴──┴──┴──┴──┴──┴──┴──┴──────
  │ │ │ │ │ │ │ │ │ │  │  │  │  │  │  │  │  │  │  │  │  │  │  │  │  │  │  │  │  │  │  │
- ▼ ▼ ▼ ▼ ▼ ▼ ▼ ▼ ▼ ▼  ▼  ▼  ▼  ▼  ▼  ▼  ▼  ▼  ▼  ▼  ▼  ▼  ▼  ▼  ▼  ▼  ▼  ▼  ▼  ▼  ▼  ▼
+ V V V V V V V V V V  V  V  V  V  V  V  V  V  V  V  V  V  V  V  V  V  V  V  V  V  V  V
 ┌──────────────┬─────────────────────┬───────────────────────┬───────────────────────┐
 │  4B × 8 lanes = 32 B  │  4B × 8 lanes = 32 B  │ 4B × 8 lanes = 32 B  │4B×8lanes=32B│
 └───────────────────────┴───────────────────────┴───────────────────────┴────────────┘
@@ -1107,13 +1437,13 @@ Sectors forwarded/missed to L2   524,288            524,288
 
 Let us derive these numbers directly from the CUDA launch configuration.
 Step 1: Number of blocks
-64 x 64=4,096
+64 x 64=4,096 block
 
 Step 2: Number of warps per block
-256 / 32 = 8
+256(one block) / 32 = 8 wraps
 
 Step 3: Total warps
-4,096 x 8=32,768
+4,096 x 8=32,768 warps
 
 Step 4: Each warp performs four global-load instructions
 32,768 x 4=131,072
@@ -1126,6 +1456,7 @@ Step 6: Total global-load bytes
 
 This matches the measured global-load byte count exactly.
 The same calculation applies to global stores.
+                   
 9.6 Global memory coalescing efficiency
 The useful data requested by the application is:
 B_useful=16,777,216 bytes
@@ -1145,6 +1476,7 @@ This is a particularly strong result.
 We should not automatically extend this claim to all arbitrary matrix dimensions, 
 because partially populated or misaligned edge tiles may exhibit different sector
 utilization.
+                   
 10. Shared memory analysis
 10.1 Why does the kernel allocate 4,224 bytes?
 The padded tile is:
@@ -1174,6 +1506,7 @@ A bank conflict occurs when threads request different words mapped to the same b
 within a transaction that cannot service them together.
 
 Such accesses may require additional serialized work.
+                   
 10.3 Unpadded versus padded shared-memory tile
 For an unpadded tile:
 float tile[32][32];
