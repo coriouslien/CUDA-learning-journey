@@ -1799,7 +1799,7 @@ wavefront metrics should be examined to confirm the effectiveness of shared-memo
 10. References worth studying
 I particularly recommend the first reference because the programmer encountered almost exactly the same problem as you.
 - <a href="https://forums.developer.nvidia.com/t/ncu-detects-bank-conflicts-in-matrix-transposition-after-padding/239100/6?utm_source">NVIDIA Developer Forum — Ncu detects bank conflicts in matrix transposition after padding</a>
-- <a gref="https://docs.nvidia.com/nsight-compute/ComputeTriage/?utm_source">NVIDIA Nsight Compute — Compute Triage Guide</a>
+- <a href="https://docs.nvidia.com/nsight-compute/ComputeTriage/?utm_source">NVIDIA Nsight Compute — Compute Triage Guide</a>
 - <a href="https://docs.nvidia.com/cuda/cuda-c-best-practices-guide/index.html?utm_source=">NVIDIA CUDA C++ Best Practices Guide — Shared Memory</a>
 The most important lesson is that a conflict-free shared-memory access pattern does not necessarily guarantee zero aggregate hardware bank conflicts.
 
