@@ -876,7 +876,7 @@ concept, but concentrate the detailed performance analysis on memory bandwidth, 
 wavefronts, and data movement rather than floating-point throughput.
 
 Official reference: 
-NVIDIA Nsight Compute Profiling Guide — Roofline Charts
+<a href="https://docs.nvidia.com/nsight-compute/ProfilingGuide/index.html?utm_source=chatgpt.com#roofline-charts">NVIDIA Nsight Compute Profiling Guide — Roofline Charts</a>
           
 The sloped portion represents a bandwidth limitation. The horizontal portion 
 represents the compute throughput ceiling.
