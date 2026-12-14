@@ -692,17 +692,198 @@ performance.
    0 ┼───┴──────┴──────┴──────┴──────┴──────┴──────┴────────►
      0  5 10    20     30     40     50     60     70
                  Arithmetic intensity (FLOP/byte)
+Increasing arithmetic intensity increases the performance permitted by memory bandwidth.
 
+This explains why the bandwidth ceiling slopes upward.
 
+The slope is determined by memory bandwidth. A GPU with greater memory bandwidth has a higher
+bandwidth ceiling at the same arithmetic intensity.
 
+Why does the compute ceiling become horizontal?
+Recall that the hypothetical GPU can perform a maximum of 50 TFLOP/s.
+What happens if arithmetic intensity increases to 80 FLOP/byte?
+The memory bandwidth would theoretically permit:
+1 TB/s x 80 FLOP/byte
+=80 TFLOP/s
 
-       
+However, the GPU's computational hardware can only execute 50 TFLOP/s.
+Therefore:
+Maximum performance = (80,50)
+= 50 TFLOP/s
+
+Increasing arithmetic intensity further cannot increase performance beyond the hardware's 
+peak computational capability.
+
+This explains why the compute ceiling is horizontal.
+          
+4. What exactly is the ridge point?
+The ridge point is where the memory bandwidth ceiling intersects the compute ceiling.
+
+At this point:
+Memory Bandwidth x  AI
+= Peak Compute Performance
+
+Rearranging:
+AI_ridge=
+(Peak Compute Performance) / (Peak Memory Bandwidth)
+
+Using our hypothetical GPU:
+AI_ridge =
+(50 TFLOP/s) / (1 x  TB/s)
+=50 FLOP/byte
+
+Arithmetic intensity	Theoretical limiting resource
+Less than 50 FLOP/byte	Memory bandwidth
+Exactly 50 FLOP/byte	Both ceilings intersect
+Greater than 50 FLOP/byte	Computational throughput
+
+NVIDIA uses this relationship in Nsight Compute to characterize the attainable 
+floating-point performance of GPU kernels. 
+
+Theoretical limitation: Memory bandwidth
+P_max = (1 x 20,50)= 20 TFLOP/s
+
+- Set arithmetic intensity to 10 FLOP/byte. Notice that memory bandwidth limits performance.
+- Increase arithmetic intensity to 80 FLOP/byte. Notice that computational throughput limits
+performance.
+- Increase memory bandwidth from 1 TB/s to 2 TB/s. Notice how the ridge point moves to the 
+left.
+The entire Roofline Model can be expressed using one equation:
+P_max =min(P_peak,BW x AI)
+```text
+  Performance
+   ▲
+   │                                ┌───────────────────────────
+   │                              ╱
+   │                            ╱
+   │                          ╱
+   │                        ╱
+   │                      ╱
+   │                    x Theoretical limit
+   │                  ╱ ^
+   │                ╱   ┆
+   │              ╱     ┆  Optimization opportunity
+   │            ╱       ┆
+   │          ╱         V
+   │        ╱           x Measured performance
+   │      ╱
+   │    ╱
+   │  ╱
+   └────────────────────────────────────────────────────────────►
+                        Arithmetic intensity
+
+A kernel may achieve performance substantially below the roofline because of memory latency,
+inefficient memory accesses, bank conflicts, instruction dependencies, insufficient latency
+hiding, synchronization overhead, or other limitations.
+
+Therefore, being located on the left side of the ridge point does not automatically prove 
+that DRAM bandwidth is saturated.
+Apply the Roofline Model to your 2048 × 2048 matrix transpose
+The kernel essentially performs:
+tile[threadIdx.y + j][threadIdx.x] =
+    d_in[(y + j) * width + x];
+
+followed by:
+d_out[(y + j) * height + x] =
+    tile[threadIdx.x][threadIdx.y + j];
+
+We are moving data without performing floating-point arithmetic on the matrix elements.
+Property                                          Value
+Matrix dimensions                                 2048 × 2048
+Elements                                          4,194,304
+Useful input data                                 16 MiB
+Useful output data                                16 MiB
+Total useful global memory data movement          32 MiB
+Floating-point operations                         0
+
+Consequently:
+AI = 0 / 33,554,432 = 0
+
+The kernel has zero floating-point arithmetic intensity.
+
+Remember the previous discussion about ALU-heavy pipeline utilization, the transpose kernel
+performs integer arithmetic for address generation and indexing, but those operations are 
+not counted as floating-point operations.
+
+A conventional floating-point Roofline Model is therefore not particularly useful for
+evaluating a pure matrix transpose kernel.
+
+Actual Nsight Compute roofline charts typically use logarithmic axes, so a kernel with zero
+FLOPs cannot be plotted normally on those axes.
+
+That does not mean the kernel performs no useful work. It means that FLOP/s is not the
+appropriate measure of its performance.
+          
+What should we measure instead?
+For the matrix transpose, effective memory bandwidth is a more meaningful performance metric.
+BW_effective =
+(2 x W x H x sizeof(float) / (Kernel duration)
+
+For example, suppose your 2048 × 2048 matrix transpose takes 10 microseconds.
+BW_effective =
+33,554,432 / (10  x (10^-6))
+=3,355.44 GB/s
+
+This is a hypothetical timing example. Effective bandwidth can exceed physical DRAM bandwidth
+when significant data movement is serviced by on-chip caches.
+
+For the current project, we would prioritize the following:
+Performance metric                Importance
+Kernel duration                   Very high
+Effective memory bandwidth        Very high
+L2 cache hit rate                 Very high
+DRAM sectors                      Very high
+Memory coalescing                 Very high
+Excessive wavefronts              High
+Shared-memory bank conflicts      High
+Floating-point Roofline           Limited for pure transpose
+
+Why you should still learn the Roofline Model
+When we eventually study GEMM, CUTLASS, CuTe, and Tensor Core programming, the Roofline 
+Model will become considerably more useful.
+CUDA application                Typical arithmetic intensity     Potential limitation
+Memory copy                     Zero                             Memory subsystem
+Matrix transpose                Zero                             Memory subsystem
+Vector addition                 Low                              Memory bandwidth
+Matrix-vector multiplication    Relatively low                   Often memory bandwidth
+Tiled matrix multiplication     Higher                           Memory or compute throughput
+Optimized large GEMM            Potentially very high            Compute throughput
+
+The actual limitation depends on the implementation, problem size, and hardware.
+For example, shared-memory tiling in matrix multiplication allows you to reuse input data for
+multiple floating-point calculations, increasing arithmetic intensity relative to DRAM traffic.
+This can move a kernel toward the compute-bound region.
+Key concepts to remember:
+Diagram component            Meaning
+X-axis                       Amount of computation per byte transferred
+Y-axis                       Floating-point computation per second
+Upward-sloping line          Memory bandwidth ceiling
+Horizontal line              Computational throughput ceiling
+Ridge point                  Intersection of the two ceilings(Memory bandwidth ceiling and 
+                             Computational throughput ceiling)
+Area below the roofline      Performance potentially attainable by the kernel
+Measured performance point   Actual kernel performance
+
+The fundamental principle is:
+Memory-bound: The computational hardware could perform more work, but the memory subsystem
+cannot supply data fast enough.
+
+Compute-bound: The memory subsystem can supply sufficient data, but the computational 
+hardware cannot execute arithmetic any faster.
+
+For the current matrix transpose project, understand the Roofline Model as a foundational
+concept, but concentrate the detailed performance analysis on memory bandwidth, cache reuse,
+wavefronts, and data movement rather than floating-point throughput.
+
+Official reference: 
+NVIDIA Nsight Compute Profiling Guide — Roofline Charts
           
 The sloped portion represents a bandwidth limitation. The horizontal portion 
 represents the compute throughput ceiling.
 
 Hierarchical roofline charts can include separate bandwidth ceilings for different 
 memory levels, such as L1, L2 and DRAM.
+          
 7.2 Why does your kernel achieve 0% FP32 performance?
 Both reports show:
 FP32 peak performance achieved: 0%
