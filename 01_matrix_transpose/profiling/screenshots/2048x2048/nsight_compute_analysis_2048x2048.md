@@ -1803,7 +1803,7 @@ I particularly recommend the first reference because the programmer encountered 
 - <a href="https://docs.nvidia.com/cuda/cuda-c-best-practices-guide/index.html?utm_source=">NVIDIA CUDA C++ Best Practices Guide — Shared Memory</a>
 The most important lesson is that a conflict-free shared-memory access pattern does not necessarily guarantee zero aggregate hardware bank conflicts.
 
-Your padding addresses the conflicts caused by your algorithm's memory access pattern. Additional conflicts can arise from competition for physical hardware resources during execution.
+The padding addresses the conflicts caused by your algorithm's memory access pattern. Additional conflicts can arise from competition for physical hardware resources during execution.
           
 
           
