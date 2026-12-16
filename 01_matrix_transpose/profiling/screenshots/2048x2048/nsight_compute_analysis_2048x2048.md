@@ -2050,20 +2050,27 @@ Global memory access neq DRAM access
 
           
 11.3 Why does the kernel not write 16 MiB to DRAM?
-This is one of the most important observations in your entire profiling experiment.
+This is one of the most important observations in the entire profiling experiment.
 
-The output matrix receives 16 MiB of logical global stores, but global memory is an address space. A global store does not necessarily cause an immediate physical DRAM write.
+The output matrix receives 16 MiB of logical global stores, but global memory is an address space. A global 
+store does not necessarily cause an immediate physical DRAM write.
 
 Data written by a kernel can reside in the L2 cache. Dirty cache data can be written back later when necessary.
+                      
+                       
 
-SM             16MiB   L2 Cache
-Global Stores  ---->   =  =                 Later
-                       =  =   ----------->  DRAM
-                       =  =
-                       =  =
-                      dirty output
-                      data
-Conceptual wirte-back behavior
+                             ┌───────────────────────┐
+                             │       L2 cache        │
+                             │                       │
+┌────────────────────┐       │   [=====]   [=====]   │       ┌────────────────────┐
+│         SM         │16 MiB │   [=====]   [=====]   │ Later │        DRAM        │
+│   Global stores    │──────►│   [=====]   [=====]   ├┄┄┄┄┄┄►│                    │
+└────────────────────┘       │   [=====]   [=====]   │       └────────────────────┘
+                             │                       │
+                             │   Dirty output data   │
+                             └───────────────────────┘
+                           Conceptual write-back behavior
+
 
 The measurements strongly support the interpretation that most output data 
 remains within L2 during the measured kernel interval.
@@ -2071,6 +2078,7 @@ remains within L2 during the measured kernel interval.
 It does not mean that the transpose failed to write the output matrix.
 It also does not mean that the result never reaches DRAM. Some writeback 
 activity may occur outside the measured kernel interval.
+          
 11.4 Warm-cache physical traffic
 The Device Memory table reports:
 Metric                     Read         Write        Total
@@ -2081,8 +2089,9 @@ Percentage of peak         0.00%        0.03%        0.04%
                    
 Compare these two configurations.
 Measured physical DRAM traffic per profiled kernel
-Cold cache: 16.801 MB  16,801,024 bytes
-Warm cache: 3.840 KB   3,840 bytes
+Cold cache:                              Warm cache: 3.840 KB   
+16.801 MB                                3.840 KB 
+16,801,024 bytes                         3,840 bytes
 99.977% less DRAM traffic
 Approximately 4,375 times fewer measured DRAM bytes in the warm-cache report.
 The logical amount of global-memory work remains exactly the same.
@@ -2117,9 +2126,10 @@ In the warm-cache configuration, they are overwhelmingly serviced by resident
 cache entries.
 
 A full-sector store miss need not cause the GPU to read the old contents of 
-that sector from DRAM before overwriting it. That is another reason you must 
+that sector from DRAM before overwriting it. That is another reason we must 
 not equate the number of L2 misses for both loads and stores with physical 
 DRAM reads.
+          
 12.2 L2 traffic bandwidth
 The detailed L2 table provides the following approximate throughput values:
 L2 traffic          Cold cache          Warm cache
@@ -2135,7 +2145,8 @@ The warm-cache GPU-total L2 throughput is approximately:
 This helps explain why a cache-resident transpose can achieve an effective 
 bandwidth substantially greater than the external device-memory bandwidth.
 
-It does not mean that your GDDR7 memory physically operates at 3.02 TB/s.
+It does not mean that the GDDR7 memory physically operates at 3.02 TB/s.
+          
 12.3 Why do different L2 tables report different hit rates?
 The warm-cache report contains:
 Location in Nsight Compute                Hit rate
@@ -2154,7 +2165,8 @@ populations. An eviction-policy table describes accesses classified by policy.
 A summary metric can be collected or aggregated differently from detailed 
 breakdown metrics.
 
-Additionally, the profiler collects data across replay passes, and cache state is not fully controlled when cache flushing is disabled.
+Additionally, the profiler collects data across replay passes, and cache state is not fully controlled when 
+cache flushing is disabled.
 
 Some of the individual miss counters and total rows do not reconcile exactly. 
 For instance, the warm L1/TEX total shows 80 sector misses to device memory, 
@@ -2166,6 +2178,7 @@ underlying raw metric definitions and collection passes.
 
 The robust conclusion is that warm-cache L2 reuse is extremely high, not that 
 every L2 counter proves precisely the same hit rate.
+          
 12.4 L2 cache eviction policies
 The screenshots show the following principal policy classifications.
 Policy              Conceptual purpose
@@ -2184,6 +2197,7 @@ Also, the reported maximum persisting L2 cache size of 40 MiB should not be
 confused with the total L2 capacity of 64 MiB. A persisting-cache reservation 
 is a separately configurable facility; ordinary caching can use the broader 
 L2 capacity.
+          
 12.5 L2 compression
 Both reports display an L2 compression ratio of zero.
 For the analysis, this means that the profiler is not reporting a useful 
