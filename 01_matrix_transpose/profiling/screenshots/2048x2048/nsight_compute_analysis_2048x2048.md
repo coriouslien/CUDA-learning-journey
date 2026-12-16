@@ -1923,22 +1923,132 @@ Global output
 16 MiB
 Logical instruction data path. The global loads and stores travel through the applicable cache hierarchy.
 
-The key point is that your conventional implementation stages the data through thread registers before storing it into shared memory.
+The key point is that your conventional implementation stages the data through thread registers before storing 
+it into shared memory.
 
 This is different from hardware-assisted asynchronous global-to-shared transfers.
+          
 11.2 Cold-cache physical traffic
 The Device Memory table reports:
-Metric	Read	Write	Total
-DRAM sectors	524,400	632	525,032
-DRAM bytes	16,780,800	20,224	16,801,024
-DRAM throughput	819.375 GB/s	0.9875 GB/s	820.3625 GB/s
-Percentage of peak	86.83%	0.10%	86.94%
+Metric                Read            Write          Total
+DRAM sectors          524,400         632            525,032
+DRAM bytes            16,780,800      20,224         16,801,024
+DRAM throughput       819.375 GB/s    0.9875 GB/s	   820.3625 GB/s
+Percentage of peak    86.83%          0.10%          86.94%
 
+          
 Notice that DRAM reads are approximately equal to the input matrix size.
-
 The small excess above 16 MiB can reflect additional traffic beyond the matrix payload.
 
 However, the physical DRAM writes are surprisingly small compared with the 16 MiB output matrix.
+DRAM read traffic is approximately 830 times greater than DRAM write traffic.
+
+Writing the output matrix:
+d_out[(y + j) * height + x] =
+    tile[threadIdx.x][threadIdx.y + j];
+
+During this phase, the transposed data is stored into global memory through the memory hierarchy.
+Shared Memory
+    |
+    V
+Registers
+    |
+    V
+LSU / L1/TEX path
+L2 Cache
+Most output data likely retained here
+   :
+   :  Limited write-back
+   :
+   V
+DRAM
+Measured DRAM write                   20,224 bytes
+
+Does cudaDeviceSynchronize() force L2 to write back to DRAM?
+No. 
+transpose_shared_padded<<<grid, block>>>(...);
+CHECK_CUDA(cudaDeviceSynchronize());
+
+cudaDeviceSynchronize() waits for preceding device work to complete. It does not guarantee that all dirty L2 
+cache lines are flushed to physical DRAM.
+
+The output data can be logically correct, globally visible under the appropriate synchronization requirements, 
+and still reside in L2.
+
+Similarly, when you subsequently execute:
+CHECK_CUDA(cudaMemcpy(
+    h_out,
+    d_out,
+    bytes,
+    cudaMemcpyDeviceToHost));
+
+the memory system ensures that the correct output is retrieved.
+The Device Memory table for the profiled transpose kernel does not necessarily include subsequent data 
+transfers or later cache write-backs.
+
+The measured DRAM read traffic was 16,780,800 bytes, which closely matches the theoretical input matrix size 
+of 16,777,216 bytes. However, the measured DRAM write traffic was only 20,224 bytes, despite the kernel 
+logically storing 16 MiB of transposed output data.
+
+This substantial asymmetry is consistent with the write-back behavior of the L2 cache. The output data may 
+remain in L2 without being immediately written to physical DRAM. Furthermore, the combined input and output 
+working set occupies only 50% of the nominal L2 cache capacity, potentially reducing the need for cache 
+eviction and write-back during kernel execution.
+          
+Key concepts:
+Terminology                  Meaning
+Global memory store          A logical write to a global memory address
+DRAM write                   A physical transfer to device memory
+Write-back cache             A cache that can defer writes to the next memory level
+Dirty cache line             A cache line containing modified data
+Clean cache line             A cache line without pending modifications
+Eviction                     Removing cached data to make room for other data
+Write-back                   Propagating modified cached data to the next memory level
+
+          
+Global memory versus DRAM:
+Property                           Global Memory                      DRAM
+Full name                          Global memory                      Dynamic Random Access Memory
+Concept                            Logical memory address space       Physical memory hardware
+Perspective                        CUDA programmer                    GPU hardware engineer
+Allocation                         cudaMalloc()                       Physical memory managed by the system
+Access                             Global load/store instructions     Physical memory transactions
+Can accesses be served by L2?      Yes                                DRAM itself is a separate hardware level
+
+                    GPU Chip
+SM 1                 SM 2                 SM N
+Registers            Registers            Registers
+L1 Cache             L1 Cache             L1 Cache
+Shared Memory        Shared Memory        Shared Memory
+      ^                    ^                   ^
+      |                    |                   |
+      V                    V                   V
+------------------------------------------------------
+                        |
+                        V
+                       L2 Cache
+               64 MiB shared amount SMs
+                        ^
+                        |  Memory interface
+                        V
+               Physical DRAM (GDDR7)
+                   16G RTX 5080
+
+Global Memory: A logical CUDA memory space accessible by threads across the GPU. Its data is normally backed 
+by device DRAM, but accesses may be serviced by the cache hierarchy.
+
+DRAM: Physical memory hardware used to store data. On the RTX 5080, this hardware is GDDR7 memory.
+
+Global memory access: A logical memory operation that may be serviced by L1, L2, or physical device memory.
+
+DRAM access: A physical memory operation involving the device's external memory hardware.
+
+The most important concept to remember is:
+Global memory access neq DRAM access
+
+
+
+          
 11.3 Why does the kernel not write 16 MiB to DRAM?
 This is one of the most important observations in your entire profiling experiment.
 
