@@ -1851,13 +1851,19 @@ The logical padded indexing eliminates the classic 32-way column-access conflict
 pattern. However, the hardware counters still report a small number of 
 bank-conflict events.
 
-The screenshots do not provide enough information to establish the precise cause 
-of every residual event. Hardware arbitration, overlapping requests, and counter
-collection effects are possible factors, but should not be presented as proven 
+The aggregate performance counters do not provide sufficient information to identify the precise cause of 
+every remaining bank conflict. Additional instruction-level analysis is required to distinguish 
+access-pattern-induced conflicts from hardware resource contention. Hardware arbitration, overlapping 
+requests, and counter collection effects are possible factors, but should not be presented as proven 
 causes.
 
 Also, the bank-conflict count and excess-wavefront count are not numerically 
 identical. Do not force them into a one-to-one relationship.
+
+Intra-warp bank conflict: A conflict that occurs when multiple threads within the same warp access different 
+shared-memory addresses mapped to the same memory bank during a memory instruction, requiring serialized 
+processing.
+          
 What should we conclude?
 The padded shared-memory layout is highly efficient in this experiment. 
 The measured shared-load wavefront counts are very close to the ideal, and 
@@ -1865,6 +1871,7 @@ shared stores report zero bank conflicts.
 
 It would be inaccurate to claim that Nsight Compute measured absolutely zero 
 shared-memory bank conflicts for the entire kernel.
+          
 10.6 Does shared memory currently limit the kernel?
 There is little evidence that shared-memory bank conflicts are the principal 
 performance limitation.
@@ -1873,7 +1880,8 @@ The shared-memory access pattern is efficient, shared-memory throughput is
 relatively low, and the most prominent warp stalls are associated with long 
 scoreboard dependencies.
 
-Shared-memory-related instruction pressure becomes more important in the warm-cache case, as discussed later under MIO Throttle and Short Scoreboard.
+Shared-memory-related instruction pressure becomes more important in the warm-cache case, as discussed later 
+under MIO Throttle and Short Scoreboard.
 
 11. Memory Chart and actual data movement
 11.1 Understanding the conventional transpose data path
@@ -1885,7 +1893,6 @@ __syncthreads();
 
 // Phase 2
 output[output_index] = tile[tx][ty + j];
-
 
 At the machine-instruction level, the principal data-movement sequence is conceptually:
 LDG  — Global memory load into registers
