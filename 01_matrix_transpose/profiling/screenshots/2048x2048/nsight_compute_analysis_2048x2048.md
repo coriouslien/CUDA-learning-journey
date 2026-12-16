@@ -1801,10 +1801,32 @@ I particularly recommend the first reference because the programmer encountered 
 - <a href="https://forums.developer.nvidia.com/t/ncu-detects-bank-conflicts-in-matrix-transposition-after-padding/239100/6?utm_source">NVIDIA Developer Forum — Ncu detects bank conflicts in matrix transposition after padding</a>
 - <a href="https://docs.nvidia.com/nsight-compute/ComputeTriage/?utm_source">NVIDIA Nsight Compute — Compute Triage Guide</a>
 - <a href="https://docs.nvidia.com/cuda/cuda-c-best-practices-guide/index.html?utm_source=">NVIDIA CUDA C++ Best Practices Guide — Shared Memory</a>
-The most important lesson is that a conflict-free shared-memory access pattern does not necessarily guarantee zero aggregate hardware bank conflicts.
+The most important lesson is that a conflict-free shared-memory access pattern does not necessarily guarantee 
+zero aggregate hardware bank conflicts.
 
-The padding addresses the conflicts caused by your algorithm's memory access pattern. Additional conflicts can arise from competition for physical hardware resources during execution.
-          
+The padding addresses the conflicts caused by the algorithm's memory access pattern. Additional conflicts 
+can arise from competition for physical hardware resources during execution.
+
+Are these Other Bank Conflicts significant?
+We can compare the conflict counts relative to Other wavefront counts.
+Cold = (64 / 69,631) x 100
+=0.0919%
+
+Warm = (3 / 69,663) x 100
+=0.0043%
+
+Metric                          Cold cache     Warm cache
+Other wavefronts                69,631         69,663
+Other bank conflicts            64             3
+Conflicts per 100 wavefronts    0.0919         0.0043
+
+Both cold-cache and warm-cache configurations reported zero shared-store bank conflicts, consistent with the 
+conflict-free row-wise shared-memory store pattern. Other wavefront counts remained nearly identical at 
+69,631 and 69,663, indicating comparable amounts of additional pipeline-processing activity. Other bank 
+conflicts decreased from 64 to 3. These conflicts may include hardware arbitration and resource contention 
+rather than conflicts directly caused by the shared-memory layout. Given their relatively small counts, they 
+are unlikely to constitute a significant performance bottleneck, although further source-level analysis is 
+required for confirmation.
 
           
 10.5 Why are there still bank conflicts?
