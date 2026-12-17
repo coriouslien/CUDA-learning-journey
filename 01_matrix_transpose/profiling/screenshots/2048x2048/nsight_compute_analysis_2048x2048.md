@@ -2559,19 +2559,14 @@ The grid contains 4,096 blocks.
 Waves = 4,096 / 504 = 8.12698
 
 Thus:
-\[
-\boxed{8.13\text{ waves}}
-\]
+8.13 waves
 
 Eight full theoretical waves contain:
-\[
-504\times8=4,032\text{ blocks}
-\]
+504 8=4,032 blocks
 
 The remaining number of blocks is:
-\[
 4,096-4,032=64
-\]
+          
 Wave 1 ------------------------------------- 504
 Wave 2 ------------------------------------- 504
 Wave 3 ------------------------------------- 504
@@ -2581,19 +2576,22 @@ Wave 6 ------------------------------------- 504
 Wave 7 ------------------------------------- 504
 Wave 8 ------------------------------------- 504
 Wave 9 ---                                   64
+          
 Conceptual waves of resident blocks. Actual block scheduling is continuous and does not necessarily occur in 
 synchronized groups.
 The final partial wave can contribute to reduced hardware utilization near the end of execution, sometimes 
 called a tail effect.
 
-This is one possible contributor to achieved occupancy being below the theoretical maximum. The screenshots do not establish how much of the occupancy difference is caused specifically by the tail effect.
+This is one possible contributor to achieved occupancy being below the theoretical maximum. The screenshots 
+do not establish how much of the occupancy difference is caused specifically by the tail effect.
+          
 When are fewer waves beneficial?
-Reason for fewer waves	Interpretation
-Increased resident block capacity	Potentially beneficial
-Elimination of unnecessary computational work	Beneficial
-Smaller input problem	Not necessarily an optimization
-Insufficient thread blocks	Potential GPU underutilization
-Improved workload decomposition	Potentially beneficial
+Reason for fewer waves                            Interpretation
+Increased resident block capacity                 Potentially beneficial
+Elimination of unnecessary computational work     Beneficial
+Smaller input problem                             Not necessarily an optimization
+Insufficient thread blocks                        Potential GPU underutilization
+Improved workload decomposition                   Potentially beneficial
           
 15.7 Impact of varying block size
 The block-size graph models how changing the number of threads per block affects theoretical occupancy while holding the other modeled resource requirements appropriately fixed.
