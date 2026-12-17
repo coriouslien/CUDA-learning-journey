@@ -2594,137 +2594,187 @@ Insufficient thread blocks                        Potential GPU underutilization
 Improved workload decomposition                   Potentially beneficial
           
 15.7 Impact of varying block size
-The block-size graph models how changing the number of threads per block affects theoretical occupancy while holding the other modeled resource requirements appropriately fixed.
+The block-size graph models how changing the number of threads per block affects theoretical occupancy 
+while holding the other modeled resource requirements appropriately fixed.
 
 Some illustrative values are:
-Threads per block	Theoretical occupancy
-32	25%
-64	50%
-96	75%
-128	100%
-192	100%
-256	100%
-384	100%
-512	100%
-768	100%
-1,024	66.67%
+Threads per block        Theoretical occupancy
+32                       25%
+64                       50%
+96                       75%
+128                      100%
+192                      100%
+256                      100%
+384                      100%
+512                      100%
+768                      100%
+1,024                   66.67%
 
-For example, a 1,024-thread block contains 32 warps. Only one such block can fit within the SM's 48-warp capacity.
-\[
-\frac{32}{48}\times100=66.67\%
-\]
+For example, a 1,024-thread block contains 32 warps. Only one such block can fit within the SM's 48-warp 
+capacity.
+(32 / 48) x 100 = 66.67%
 
-The actual performance of a modified transpose kernel cannot be predicted using occupancy alone. Changing BLOCK_ROWS also changes work per thread, indexing instructions and potentially register usage.
+The actual performance of a modified transpose kernel cannot be predicted using occupancy alone.
+Changing BLOCK_ROWS also changes work per thread, indexing instructions and potentially register usage.
+          
 15.8 Impact of varying shared memory
 The current shared-memory requirement lies within the 100% occupancy plateau.
 
 As shared memory per block increases, fewer blocks can remain resident concurrently.
 
-When studying future asynchronous or multistage kernels, you should pay close attention to this graph because allocating additional pipeline buffers can reduce occupancy.
+When studying future asynchronous or multistage kernels, we should pay close attention to this graph 
+because allocating additional pipeline buffers can reduce occupancy.
 
-Your current 4,224-byte padded tile is relatively inexpensive.
+The current 4,224-byte padded tile is relatively inexpensive.
+          
 15.9 Impact of varying block barriers
-Your compiled kernel uses one block barrier resource.
+The compiled kernel uses one block barrier resource.
 
-The occupancy graph indicates that up to four modeled barrier resources per block can be accommodated without reducing theoretical occupancy for this configuration.
+The occupancy graph indicates that up to four modeled barrier resources per block can be accommodated without 
+reducing theoretical occupancy for this configuration.
 
 The graph then drops in steps as barrier-resource consumption increases.
 
 An important distinction:
 
-The number of hardware barrier resources required by a kernel is not necessarily the number of times __syncthreads() executes dynamically.
+The number of hardware barrier resources required by a kernel is not necessarily the number of times 
+__syncthreads() executes dynamically.
 
 A synchronization instruction may reuse a barrier resource.
 
-The occupancy graph describes resource residency; the Warp State Statistics section describes cycles spent waiting at synchronization.
+The occupancy graph describes resource residency; the Warp State Statistics section describes cycles 
+spent waiting at synchronization.
 
 These are separate concepts.
 
 16. Compute Workload Analysis
+          
 16.1 Instructions per cycle (IPC)
 IPC measures the number of instructions executed per clock cycle.
-\[
-IPC=\frac{\text{Executed instructions}}{\text{Clock cycles}}
-\]
+Executed instructions / Clock cycles
 
-Your screenshots report:
-Metric	Cold cache	Warm cache
-Executed IPC Elapsed	0.69	1.28
-Executed IPC Active	0.75	1.51
-Issued IPC Active	0.75	1.51
-SM Busy	18.80%	37.82%
-Issue Slots Busy	18.80%	37.79%
+The screenshots report:
+Metric                    Cold cache       Warm cache
+Executed IPC Elapsed      0.69             1.28
+Executed IPC Active       0.75             1.51
+Issued IPC Active         0.75             1.51
+SM Busy                   18.80%           37.82%
+Issue Slots Busy          18.80%           37.79%
 
+Nearly all these metrics have doubled under warm-cache conditions.
+This is consistent with the earlier observations that L2 cache reuse reduces DRAM traffic and potentially 
+allows warps to execute instructions at a higher rate.
+
+All five instruction execution and scheduling metrics increased under warm-cache conditions. Executed IPC Active 
+increased from 0.75 to 1.51, while SM Busy and Issue Slots Busy approximately doubled.
+
+Combining Executed IPC Active with Average SM Active Cycles produces nearly identical estimated instruction 
+counts for the two cache configurations. These results suggest that the warm-cache configuration performs 
+approximately the same instruction workload in substantially fewer active cycles.
+
+This behavior is consistent with effective L2 cache reuse, potentially reduced memory dependency latency, 
+and improved warp scheduling efficiency. Additional scheduler and warp stall measurements are required to 
+confirm the precise mechanism.
+
+Key concepts:
+Metric                        Fundamental question
+Executed IPC Elapsed          How many instructions execute per elapsed cycle?
+Executed IPC Active           How many instructions execute per active cycle?
+Issued IPC Active             How many instructions are issued per active cycle?
+SM Busy                       How much normalized SM processing throughput is achieved?
+Issue Slots Busy              How frequently are instruction issue opportunities utilized?
+          
 16.2 Executed IPC Elapsed
 This metric uses elapsed SM cycles, including cycles when the SM is not active.
 
 Using the workload distribution counters:
-\[
-IPC_{\text{cold,elapsed}}=
-\frac{2,719,744}{3,924,984}\approx0.693
-\]
+IPC_cold,elapsed =
+2,719,744 / 3,924,984  approximately 0.693
 
-\[
-IPC_{\text{warm,elapsed}}=
-\frac{2,719,744}{2,118,264}\approx1.284
-\]
+IPC_warm,elapsed =
+2,719,744 / 2,118,264 approximately 1.284
 
 These match the displayed values.
+          
 16.3 Executed IPC Active
 This uses active SM cycles rather than total elapsed SM cycles.
 
 For cold cache:
-\[
-IPC_{\text{cold,active}}=
-\frac{2,719,744}{3,617,602}\approx0.752
-\]
+IPC_cold,active=
+2,719,744 / 3,617,602 approximtely 0.752
 
 For warm cache:
-\[
-IPC_{\text{warm,active}}=
-\frac{2,719,744}{1,799,137}\approx1.512
-\]
+IPC_warm,active =
+2,719,744 / 1,799,137 approximately 1.512
 
 The warm-cache IPC is approximately twice the cold-cache IPC.
+          
 16.4 Maximum IPC
-Your device attributes report:
+The device attributes report:
 max_ipc_per_multiprocessor = 4
 max_ipc_per_scheduler      = 1
-
 
 An SM contains four warp schedulers, each capable of issuing one instruction per cycle according to the reported model.
 
 For the warm-cache report:
-\[
-\frac{1.51}{4}\times100\approx37.75\%
-\]
+(1.51 / 4) x 100 approximately 37.75%
 
 This closely matches the measured active issue-slot utilization.
 
 Minor differences are expected because SM and SMSP active-cycle definitions and aggregation can differ.
+          
 16.5 Active-cycle versus elapsed-cycle utilization
+
+                         80 active cycles
+        ┌─────────────────────────────────────────────────────────────┐
+┌─┐ ┌─┐ ┌─┐ ┌─┐ ┌─┐ ┌─┐ ┌─┐ ┌─┐ ┌─┐ ┌─┐ ┌─┐ ┌─┐ ┌─┐ ┌─┐ ┌─┐ ┌─┐ ┌─┐ ┌─┐ ┌─┐ ┌─┐
+│ │ │ │ │=│ │=│ │=│ │=│ │=│ │=│ │=│ │=│ │=│ │=│ │=│ │=│ │=│ │=│ │=│ │=│ │ │ │ │
+└─┘ └─┘ └─┘ └─┘ └─┘ └─┘ └─┘ └─┘ └─┘ └─┘ └─┘ └─┘ └─┘ └─┘ └─┘ └─┘ └─┘ └─┘ └─┘ └─┘
+└──────────────────────────────────────────────────────────────────────────────┘
+                        100 elapsed cycles
+
 This explains why some sections display apparently different issue utilization percentages.
 
 For example:
-Metric	Cold	Warm
-SOL Issue Active	17.32%	32.10%
-Scheduler Issue Active	18.74%	37.76%
+Metric                    Cold         Warm
+SOL Issue Active          17.32%       32.10%    SOL: speed of light
+Scheduler Issue Active    8.74%        37.76%
 
 The SOL values are normalized using an elapsed-cycle basis, while the Scheduler Statistics KPI uses active cycles.
 
-One percentage includes inactive time in its denominator. The other focuses on periods when the relevant scheduling resources are active.
+One percentage includes inactive time in its denominator. The other focuses on periods when the relevant 
+scheduling resources are active.
 
 Always examine a metric's normalization basis before comparing two percentages.
 
+Key concepts:
+Characteristic                         Elapsed-cycle basis            Active-cycle basis
+Includes inactive cycles               Yes                            No
+Includes active but stalled cycles     Yes                            Yes
+Includes instruction issue cycles      Yes                            Yes
+Primary purpose                        Overall hardware utilization   Efficiency while hardware is active
+
+Scheduler Statistics KPIs use active-cycle normalization to evaluate warp scheduling efficiency while warps 
+are resident in the relevant hardware unit. Inactive cycles are excluded, but active cycles during which 
+warps are stalled are included.
+          
 17. Scheduler Statistics
-This is one of the most important concepts for your CUDA/HPC engineering studies.
+Metric                            What to investigate
+Active Warps per Scheduler        Number of resident warps
+Eligible Warps per Scheduler      Warps ready to issue instructions
+Issued Warps per Scheduler        Warps actually selected to issue
+No Eligible                       Issue opportunities without eligible warps
+Long Scoreboard                   Waiting on L1/TEX-related data dependencies
+Short Scoreboard                  Waiting on MIO-related dependencies, including shared memory
+Kernel Duration                   Actual performance improvement
+          
 17.1 Active, eligible and issued warps
 These terms represent different stages of warp readiness.
 
 ┌───────────────────────────────────────────────────────────┐
 │                 12 theoretical warp slots                 │
 │                                                           │
-│    [■] [■] [■] [■] [■] [■] [■] [■] [■] [■] [□] [□]        │
+│    [=] [=] [=] [=] [=] [=] [=] [=] [=] [=] [□] [□]        │
 │    └────────────── 10 occupied ──────────┘ └2 empty┘      │
 └─────────────────────────────┬─────────────────────────────┘
                               │
@@ -2732,13 +2782,13 @@ These terms represent different stages of warp readiness.
      ┌─────────────────────────────────────────────────┐
      │            10 active / resident warps           │
      │                                                 │
-     │     [■] [■]  [·] [·] [·] [·] [·] [·] [·] [·]    │
+     │     [=] [=]  [·] [·] [·] [·] [·] [·] [·] [·]    │
      │     └2 ready┘ └────────── 8 stalled ──────────┘ │
      └────────────────────────┬────────────────────────┘
                               │
                               ▼
                ┌─────────────────────────────┐
-               │      [■] [■]  2 eligible    │
+               │      [=] [=]  2 eligible    │
                └──────────────┬──────────────┘
                               │
                               ▼
