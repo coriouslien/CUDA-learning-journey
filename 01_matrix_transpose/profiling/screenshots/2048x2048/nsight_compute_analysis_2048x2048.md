@@ -2804,16 +2804,17 @@ Active warps: Warps that are currently resident and have not completed execution
 Eligible warps: Active warps whose next instruction is ready to issue.
 
 Issued warp: The warp selected by the scheduler for instruction issue during that cycle.
+          
 17.2 Measured scheduler results
-Metric	Cold cache	Warm cache
-Maximum warps per scheduler	12	12
-Theoretical warps per scheduler	12	12
-Active warps per scheduler	10.92	10.04
-Eligible warps per scheduler	0.30	0.98
-Issued warp per scheduler	0.19	0.38
-No eligible warp	81.26%	62.24%
-One or more eligible warps	18.74%	37.76%
-Issue Active KPI	0.187383	0.377636
+Metric                              Cold cache     Warm cache
+Maximum warps per scheduler         12             12
+Theoretical warps per scheduler     12             12
+Active warps per scheduler          10.92          10.04
+Eligible warps per scheduler        0.30           0.98
+Issued warp per scheduler           0.19           0.38
+No eligible warp                    81.26%         62.24%
+One or more eligible warps          18.74%         37.76%
+Issue Active KPI                    0.187383       0.377636
 
 Theoretical warps per scheduler:
 cold cache: -------------------------------------- 12.00
@@ -2827,6 +2828,7 @@ warm cache: 0.98
 Issued warps per scheduler:
 cold cache: 0.19
 warm cache: 0.38
+          
 17.3 Why are active warps not necessarily eligible warps?
 Consider the following simplified sequence:
 float value = input[index];
@@ -2837,19 +2839,20 @@ The corresponding conceptual SASS sequence is:
 LDG R10, [R20]
 STS [R30], R10
 
-
 The STS instruction needs the value in register R10.
 
 If the global load has not completed, the dependent store cannot execute.
 
 The warp remains active, but it is not eligible to issue its next dependent instruction.
 
-The scheduler can select a different eligible warp instead. However, if all the other warps are also waiting for their memory operations, the scheduler has nothing ready to issue.
+The scheduler can select a different eligible warp instead. However, if all the other warps are also waiting 
+for their memory operations, the scheduler has nothing ready to issue.
 
-That is the situation responsible for your low eligible-warp counts.
+That is the situation responsible for the low eligible-warp counts.
+          
 17.4 What is latency hiding?
 GPUs hide instruction and memory latency by issuing instructions from other ready warps while a stalled warp waits.
-```text
+
 Insufficient latency hiding
 
 ┌───┬───┬───┬───┬───┬───┬───┬───┬───┬───┬───┬───┬───┬───┬───┬───┐
@@ -2869,27 +2872,25 @@ Other ready warps occupy the issue slots.
 Illustrative instruction-issue timelines, not measured traces.
 
 
-High occupancy provides more potential opportunities for latency hiding. It does not guarantee successful latency hiding, because the resident warps must also have independent instructions ready to execute.
+High occupancy provides more potential opportunities for latency hiding. It does not guarantee successful 
+latency hiding, because the resident warps must also have independent instructions ready to execute.
+          
 17.5 Cold-cache issue utilization
-The cold-cache KPI is:
+The cold-cache KPI(Key performance instruction) is:
 smsp__issue_active.avg.per_cycle_active = 0.187383
 
-
 The average interval between issue-active cycles for one scheduler is approximately:
-\[
-\frac{1}{0.187383}=5.34\text{ cycles}
-\]
+1 / 0.187383 = 5.34 cycles
 
 This matches the profiler's explanation that a scheduler issues approximately once every 5.3 cycles.
+          
 17.6 Warm-cache issue utilization
 smsp__issue_active.avg.per_cycle_active = 0.377636
 
-
-\[
-\frac{1}{0.377636}=2.65\text{ cycles}
-\]
+1 / 0.377636 = 2.65 cycles
 
 This matches the profiler's reported value of approximately 2.6 cycles.
+          
 17.7 Why does an average of 0.98 eligible warps not imply 98% issue utilization?
 The average eligible warp count is not the same as the percentage of cycles with at least one eligible warp.
 
@@ -2901,15 +2902,15 @@ Cycle	Eligible warps
 4	4
 
 The average eligible warp count is:
-\[
-\frac{0+0+0+4}{4}=1
-\]
+0+0+0+4 / 4 = 1
 
 However, the scheduler only has an eligible warp during one out of four cycles.
 
 The possible issue utilization is therefore 25%, not 100%.
 
-Your warm-cache report has 0.98 eligible warps per scheduler on average, but only 37.76% of measured active cycles have one or more eligible warps.
+The warm-cache report has 0.98 eligible warps per scheduler on average, but only 37.76% of measured active 
+cycles have one or more eligible warps.
+          
 17.8 Comparison of latency hiding
 Percentage of active scheduler cycles with an eligible warp:
 cold cache: 
