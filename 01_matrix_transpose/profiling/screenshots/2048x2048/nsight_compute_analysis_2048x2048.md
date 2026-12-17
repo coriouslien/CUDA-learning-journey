@@ -2921,14 +2921,10 @@ Warm cache:
 - No eligible warp
 
 The warm-cache eligible-warp count increases by approximately:
-\[
-\frac{0.98}{0.30}=3.27\times
-\]
+0.98 / 0.30 = 3.27 times
 
 Issue utilization improves by:
-\[
-\frac{0.377636}{0.187383}\approx2.015\times
-\]
+0.377636 / 0.187383 approximately 2.015 times
 
 The warm-cache condition improves warp readiness and instruction issue without increasing occupancy.
 
@@ -2937,49 +2933,45 @@ That is the main lesson from Scheduler Statistics.
 18. Warp State Statistics
 Scheduler Statistics tells us that warps are frequently not eligible to issue instructions.
 
-Warp State Statistics helps explain why.
 18.1 Measured warp state results
-Metric	Cold cache	Warm cache
-Warp cycles per issued instruction	58.27	26.59
-Warp cycles per executed instruction	58.27	26.59
-Average active threads per warp	32	32
-Average not-predicated-off threads per warp	31.61	31.61
-Long Scoreboard cycles	44.4918	10.224
-Long Scoreboard proportion	76.4%	38.4%
+Metric                                           Cold cache     Warm cache
+Warp cycles per issued instruction               58.27          26.59
+Warp cycles per executed instruction             58.27          26.59
+Average active threads per warp                  32             32
+Average not-predicated-off threads per warp      31.61          31.61
+Long Scoreboard cycles                           44.4918        10.224
+Long Scoreboard proportion                       76.4%          38.4%
 
+Average Not-Predicated-Off Threads per Warp measures the average number of threads within an executed warp 
+instruction whose execution is enabled by the instruction's predicate.
+          
 18.2 What are warp cycles per issued instruction?
-This metric measures the average interval, expressed in warp cycles, associated with issuing consecutive instructions.
+This metric measures the average interval, expressed in warp cycles, associated with issuing consecutive 
+instructions.
 
-For your cold-cache report:
+For the cold-cache report:
 Warp Cycles Per Issued Instruction = 58.27
-
-
 This does not mean that an entire SM issues only one instruction every 58.27 cycles.
-
 Multiple resident warps can issue instructions during this interval.
 
 An approximate relationship is:
-\[
-\text{Warp cycles per instruction}\approx
-\frac{\text{Active warps per scheduler}}
-{\text{Issue rate per scheduler}}
-\]
+Warp cycles per instruction approximately
+Active warps per scheduler
+Issue rate per scheduler
 
 For cold cache:
-\[
-\frac{10.92}{0.187383}\approx58.28
-\]
+10.92 / 0.187383 approximately 58.28
 
 For warm cache:
-\[
-\frac{10.04}{0.377636}\approx26.59
-\]
+10.04 / 0.377636 approximately 26.59
 
 These values closely match your measured Warp State Statistics.
 
 This relationship connects occupancy, scheduler throughput and warp stalls.
+          
 18.3 What is a scoreboard?
-A scoreboard is a hardware mechanism that tracks instruction dependencies and the availability of required operands or operation results.
+A scoreboard is a hardware mechanism that tracks instruction dependencies and the availability of 
+required operands or operation results.
 
 Consider:
 LDG R10, [R20]
@@ -2989,17 +2981,19 @@ STS [R30], R10
 
 The LDG instruction produces the value in R10.
 
-The integer addition does not use R10, so it may proceed before the load has completed, provided other execution requirements are satisfied.
+The integer addition does not use R10, so it may proceed before the load has completed, provided other 
+execution requirements are satisfied.
 
 The shared-memory store requires R10.
-
 If the value is not yet available, the dependent instruction must wait.
-
 Conceptually, the scoreboard tracks that dependency.
+          
 18.4 Long Scoreboard Stall
-Long Scoreboard is associated with dependencies on operations serviced through the L1TEX memory subsystem, including ordinary global and local memory operations.
+Long Scoreboard is associated with dependencies on operations serviced through the L1TEX memory subsystem,
+including ordinary global and local memory operations.
 
-For your transpose, global loads followed by dependent shared-memory stores are a strong candidate for the dominant dependency chain.
+For the transpose, global loads followed by dependent shared-memory stores are a strong candidate for the 
+dominant dependency chain.
 
 However, to establish the exact producing and consuming SASS instructions, you would need to inspect the Source view and the relevant stall-sampling locations.
 Measured comparison:
@@ -3009,30 +3003,32 @@ Warm cache -----------------                                 10.22
 77.02% reduction
 Reduction in normalized Long Scoreboard warp-stall cycles.
 Cold-cache stall contribution:
-\[
-\frac{44.4918}{58.27}\times100\approx76.35\%
-\]
+44.4918 / 58.27 x 100 approximately 76.35%
 
 Warm-cache stall contribution:
-\[
-\frac{10.224}{26.59}\times100\approx38.45\%
-\]
+10.224 / 26.59 x 100 approximately 38.45%
 
-The warm-cache execution significantly reduces the time warps spend waiting on long-latency memory dependencies.
+The warm-cache execution significantly reduces the time warps spend waiting on long-latency memory 
+dependencies.
+          
 Does 44.49 cycles represent global-memory access latency?
 No.
 
 This is an important distinction.
-
-The metric is an average number of cycles spent in the Long Scoreboard state per issued warp instruction across the measured workload.
+The metric is an average number of cycles spent in the Long Scoreboard state per issued warp instruction 
+across the measured workload.
 
 It is not a direct measurement of the latency of a single DRAM load.
 
-Similarly, the warm-cache value of 10.224 cycles does not mean that an L2 cache access has a physical latency of exactly 10.224 cycles.
+Similarly, the warm-cache value of 10.224 cycles does not mean that an L2 cache access has a physical latency of 
+exactly 10.224 cycles.
 
-Measuring individual cache-access latency would require a different microbenchmark or carefully designed dependency experiment.
+Measuring individual cache-access latency would require a different microbenchmark or carefully designed 
+dependency experiment.
+          
 18.5 Comparison of major warp stall reasons
-The Long Scoreboard values are available numerically in the warnings. Other values below are approximate readings from the bar charts.
+The Long Scoreboard values are available numerically in the warnings. Other values below are approximate 
+readings from the bar charts.
 Long Scoreboard:
 cold cache: 44.49
 warm cache: 10.22
@@ -3055,35 +3051,32 @@ Drain:
 cold cache: 0.40
 warm cache: 0.84
 Warp stall cycles per issued instruction. Except Long Scoreboard, values are estimated visually from screenshots.
+          
 18.6 Explanation of every displayed warp state
-Warp state	Meaning
-Long Scoreboard	Waiting for a dependency associated with an L1TEX operation
-Short Scoreboard	Waiting for a shorter-latency dependency, commonly associated with MIO operations
-Barrier	Waiting for required warps to arrive at a synchronization barrier
-Wait	Waiting on a fixed-latency execution dependency
-MIO Throttle	Waiting for space in the MIO instruction queue
-LG Throttle	Waiting for space in the local/global memory instruction queue
-Math Pipe Throttle	Waiting for availability of the required math execution pipeline
-Not Selected	Warp is eligible, but another eligible warp is chosen
-Selected	Warp selected for instruction issue
-Drain	Waiting for outstanding memory operations or related completion requirements before termination
-No Instruction	Waiting for instruction fetch or instruction availability
-Dispatch Stall	Ready to progress but blocked by a dispatch-related restriction
-Branch Resolving	Waiting for branch-target resolution
-Membar	Waiting for memory-barrier ordering requirements
-Misc	Miscellaneous hardware stall conditions
-Sleeping	Warp suspended by a sleep-related operation
-
-The NVIDIA Profiling Guide contains the formal definitions of these stall reasons. 
-NsightCompute
+Warp state              Meaning
+Long Scoreboard         Waiting for a dependency associated with an L1TEX operation
+Short Scoreboard        Waiting for a shorter-latency dependency, commonly associated with MIO operations
+Barrier                 Waiting for required warps to arrive at a synchronization barrier
+Wait                    Waiting on a fixed-latency execution dependency
+MIO Throttle            Waiting for space in the MIO instruction queue
+LG Throttle             Waiting for space in the local/global memory instruction queue
+Math Pipe Throttle      Waiting for availability of the required math execution pipeline
+Not Selected            Warp is eligible, but another eligible warp is chosen
+Selected                Warp selected for instruction issue
+Drain                   Waiting for outstanding memory operations or related completion requirements 
+                        before termination
+No Instruction          Waiting for instruction fetch or instruction availability
+Dispatch Stall          Ready to progress but blocked by a dispatch-related restriction
+Branch Resolving        Waiting for branch-target resolution
+Membar                  Waiting for memory-barrier ordering requirements
+Misc                    Miscellaneous hardware stall conditions
+Sleeping                Warp suspended by a sleep-related operation
 
 18.7 Barrier stalls
-Your kernel contains:
+The kernel contains:
 __syncthreads();
 
-
 This ensures the shared-memory tile has been populated before threads begin reading elements in the transposed order.
-
 Suppose seven warps in a block reach the synchronization point before the eighth warp.
 
 Warp                 Barrier release
@@ -3095,17 +3088,21 @@ W4**********================|-----------------
 W5*******===================|-----------------
 W6**********================|-----------------
 W7**************************|-----------------
-          Time/Cycles -->
+             Time/Cycles -->
 * Loading tile
 = Barrier Wait
 - Transpose and store
 The earlier warps must wait until the remaining warp reaches the barrier.
 
-In the cold-cache condition, variable memory-service latency can cause warps to reach this barrier at different times.
+In the cold-cache condition, variable memory-service latency can cause warps to reach this barrier at 
+different times.
 
-The warm-cache chart shows lower normalized barrier waiting, consistent with faster memory service and potentially more uniform progress.
+The warm-cache chart shows lower normalized barrier waiting, consistent with faster memory service and 
+potentially more uniform progress.
 
-Do not remove __syncthreads() simply because the profiler reports barrier stalls. It is necessary for correctness in this implementation.
+Do not remove __syncthreads() simply because the profiler reports barrier stalls. It is necessary for 
+correctness in this implementation.
+          
 18.8 Short Scoreboard stalls
 Short Scoreboard stalls commonly involve shorter-latency dependencies on MIO operations, including shared-memory accesses.
 
@@ -3113,26 +3110,24 @@ Consider:
 LDS R10, [R20]
 STG [R30], R10
 
-
 The global store depends on the shared-memory load completing.
-
 That is an example of a dependency that may contribute to Short Scoreboard stalls.
+The warm-cache Short Scoreboard contribution is slightly larger than the cold-cache value, measured per
+issued instruction.
 
-The warm-cache Short Scoreboard contribution is slightly larger than the cold-cache value, measured per issued instruction.
-
-This is consistent with shared-memory instruction dependencies becoming relatively more visible when the dominant global-memory waiting is reduced.
+This is consistent with shared-memory instruction dependencies becoming relatively more visible when the 
+dominant global-memory waiting is reduced.
+          
 18.9 MIO Throttle — particularly important in the warm-cache report
-This is the second-largest stall category in your warm-cache warp-state chart.
+This is the second-largest stall category in the warm-cache warp-state chart.
 
 Cold cache:
 Approximately 0.9 cycles
-
-
 Warm cache:
 Approximately 4.4 cycles
 
-
-MIO Throttle indicates that a warp must wait because the relevant MIO instruction queue cannot accept its next operation.
+MIO Throttle indicates that a warp must wait because the relevant MIO instruction queue cannot accept its 
+next operation.
 
 Think of this conceptual situation:
 
@@ -3141,39 +3136,39 @@ Next MIP op           =========       Execution
                       =========  ---> resources
                       =========
                       =========
-   Queue pressure prevents another instruction from entering.
-When global-memory data arrives faster, warps can generate subsequent instructions more frequently. That can increase pressure on the MIO path.
+Queue pressure prevents another instruction from entering.
+When global-memory data arrives faster, warps can generate subsequent instructions more frequently. 
+That can increase pressure on the MIO path.
 
 This is another manifestation of a bottleneck shift.
 
-The data supports the conclusion that MIO queue pressure increases in the warm-cache report. It does not, by itself, prove that shared-memory bank conflicts are responsible.
+The data supports the conclusion that MIO queue pressure increases in the warm-cache report. It does not, 
+by itself, prove that shared-memory bank conflicts are responsible.
+          
 18.10 Stall Not Selected
 This category is different from most of the others.
-
+          
 A warp in the Not Selected state is eligible to issue, but the scheduler chooses another eligible warp.
 
-Consequently, a moderate increase in this category can be a positive indication that the scheduler has more ready work available.
+Consequently, a moderate increase in this category can be a positive indication that the scheduler has 
+more ready work available.
 
-Your warm-cache report shows higher Not Selected stall cycles, alongside a higher eligible-warp count.
+The warm-cache report shows higher Not Selected stall cycles, alongside a higher eligible-warp count.
 
 This is consistent with improved warp readiness.
+          
 18.11 Average active and predicated threads
 Both reports show:
 Average Active Threads Per Warp              = 32
 Average Not Predicated Off Threads Per Warp  = 31.61
 
-
 The first value indicates that, on average, all 32 lanes are active under the corresponding metric definition.
-
 The second indicates that some executed instructions have lanes disabled by instruction predicates.
 
 The approximate non-predicated fraction is:
-\[
-\frac{31.61}{32}\times100=98.78\%
-\]
+(31.61 / 32) x 100=98.78%
 
 CUDA compilers can implement conditional operations through predication rather than divergent control-flow branches.
-
 Therefore, predication and branch divergence must be studied separately.
 
 19. Instruction Statistics and SASS analysis
@@ -3193,15 +3188,19 @@ Architecture-specific machine instructions
           V
 Blackwell SM 12.0 execution
 
-PTX is an intermediate virtual instruction representation. SASS is the architecture-specific machine-instruction representation examined by tools such as cuobjdump and nvdisasm.
+PTX is an intermediate virtual instruction representation. SASS is the architecture-specific machine-instruction
+representation examined by tools such as cuobjdump and nvdisasm.
+          
 19.2 Instruction Statistics measured results
-Metric	Cold cache	Warm cache
-Executed instructions	2,719,744	2,719,744
-Issued instructions	2,719,744	2,719,744
-Average executed instructions per scheduler	8,094.48	8,094.48
-Average issued instructions per scheduler	8,094.48	8,094.48
+Metric                                            Cold cache     Warm cache
+Executed instructions                             2,719,744      2,719,744
+Issued instructions                               2,719,744      2,719,744
+Average executed instructions per scheduler       8,094.48       8,094.48
+Average issued instructions per scheduler         8,094.48       8,094.48
 
-The instruction counts refer to dynamic warp-level instruction executions, not the static number of instructions in the compiled kernel.
+The instruction counts refer to dynamic warp-level instruction executions, not the static number of 
+instructions in the compiled kernel.
+          
 19.3 Derive executed instructions per warp
 Your grid launches 32,768 warps.
 \[
