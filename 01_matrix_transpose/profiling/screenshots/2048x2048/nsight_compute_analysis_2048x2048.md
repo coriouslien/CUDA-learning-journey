@@ -2208,6 +2208,7 @@ the GPU compressed the matrix to zero bytes.
 
 The device attribute indicating support for generic compression is a capability, 
 not evidence that compression was used in this kernel.
+          
 12.6 Other memory paths
 The screenshots also contain several memory paths reporting zero activity.
 Memory path                 Interpretation for this kernel
@@ -2229,6 +2230,7 @@ results you previously obtained from the compiler.
 CUDA local memory is not the same as the SM's register file or 
 shared memory. It is a per-thread address space that can generate traffic 
 through the global memory hierarchy.
+          
 12.7 Constant cache activity — ICC, DCC, IDC and GCC
 The lower portion of the Memory Chart reports additional cache activity.
 Cache     Cold hit rate     Warm hit rate
@@ -2256,36 +2258,29 @@ BW_effective=
 (B_read+B_written) / t
 
 For a matrix transpose:
-\[
-BW_{\text{effective}}=
-\frac{2\times W\times H\times sizeof(float)}{t}
-\]
+BW_effective =
+(2 x W x H x sizeof(float)) / t
 
-For your matrix:
-\[
-B_{\text{total}}=33,554,432\text{ bytes}
-\]
+For the matrix:
+B_total = 33,554,432  bytes
+
 
 13.2 Cold-cache effective bandwidth
-\[
-BW_{\text{cold}}=
-\frac{33,554,432}{20.48\times10^{-6}}
-\]
+BW_cold}}=
+33,554,432 / 20.48 x 10^-6
 
-\[
-\boxed{BW_{\text{cold}}=1,638.4\text{ GB/s}}
-\]
+BW_cold = 1,638.4 GB/s
+
 13.3 Warm-cache effective bandwidth
-\[
-BW_{\text{warm}}=
-\frac{33,554,432}{11.14\times10^{-6}}
-\]
+BW_warm =
+33,554,432 / 11.14 x 10^-6
 
-\[
-\boxed{BW_{\text{warm}}\approx3,012.1\text{ GB/s}}
-\]
+BW_warm approximately 3,012.1 GB/s
 
-These calculations use the displayed rounded kernel durations. The small difference between the warm result and the detailed L2 table's 3,013.15 GB/s is consistent with the profiler using a more precise duration internally.
+These calculations use the displayed rounded kernel durations. The small difference between the warm result 
+and the detailed L2 table's 3,013.15 GB/s is consistent with the profiler using a more precise duration 
+internally.
+          
 13.4 The difference between three bandwidth metrics
 Effective application bandwidth: (All bandwidth values expressed in decimal GB/s.)
 cold cache ------------------------- 1,638.4
@@ -2296,14 +2291,19 @@ warm cache -------------------------------------------------3,020.72
 Physical DRAM bandwidth:
 cold cache ----------------- 820.36
 warm cache -                 0.345
-Bandwidth category	What it measures
-Effective bandwidth	Useful application bytes divided by duration
-L2 bandwidth	Traffic serviced or transferred through the L2 subsystem
-DRAM bandwidth	Actual physical off-chip device-memory traffic
-
+Bandwidth category          What it measures
+Effective bandwidth         Useful application bytes divided by duration
+L2 bandwidth                Traffic serviced or transferred through the L2 subsystem
+DRAM bandwidth              Actual physical off-chip device-memory traffic
+Effective bandwidth measures how quickly a CUDA kernel completes its useful data movement.
+L2 bandwidth measures the rate of data transfer associated with the L2 cache.
+DRAM bandwidth measures the rate of data transfer between L2 and physical device memory.
+          
 These metrics must not be confused.
+          
 13.5 Why can effective bandwidth exceed theoretical DRAM bandwidth even in the cold-cache configuration?
-Because your cold-cache run reads approximately 16 MiB from DRAM, but it does not physically write another full 16 MiB to DRAM during the profiled interval.
+Because the cold-cache run reads approximately 16 MiB from DRAM, but it does not physically write another full 
+16 MiB to DRAM during the profiled interval.
 
 Its logical memory workload is approximately 32 MiB, while measured DRAM traffic is approximately 16.02 MiB.
 
@@ -2312,63 +2312,46 @@ Consequently, the effective bandwidth is approximately twice the measured DRAM b
 This is not a violation of the hardware bandwidth limit.
 
 It is a consequence of measuring useful logical work rather than only physical DRAM transfers.
-13.6 Comparison with your application-level benchmark
+          
+13.6 Comparison with the application-level benchmark
 Your earlier CUDA-event benchmark for this matrix size reported approximately:
 Duration:            8.84659 µs
 Effective bandwidth: 3,792.92 GB/s
 
-
 That is another distinct measurement, collected outside this particular Nsight Compute report.
-Measurement method	Duration	Effective bandwidth
-Nsight Compute, cold cache	20.48 µs	1,638.4 GB/s
-Nsight Compute, warm cache	11.14 µs	3,012.1 GB/s
-Earlier CUDA-event benchmark	8.85 µs	3,792.9 GB/s
+Measurement method              Duration      Effective bandwidth
+Nsight Compute, cold cache      20.48 µs      1,638.4 GB/s
+Nsight Compute, warm cache      11.14 µs      3,012.1 GB/s
+Earlier CUDA-event benchmark    8.85 µs       3,792.9 GB/s
 
-The CUDA-event result should not be expected to match the single profiled-kernel duration exactly. Cache history, replay behavior, clock settings, measurement boundaries and benchmark averaging may differ.
+The CUDA-event result should not be expected to match the single profiled-kernel duration exactly. 
+Cache history, replay behavior, clock settings, measurement boundaries and benchmark averaging may differ.
 
 Record both kinds of measurements, but keep them clearly labeled.
-Effective bandwidth calculator
-Square matrix, single-precision float, one read and one write per element.
-Matrix width and height:
-2048 x 2048
-Execution duration (µs)
-cold report: 20.48
-warm report: 11.14
-CUDA events: 8.84659
-Combined matrix footprint  32 MiB
-Effective bandwidth        3,792.92 GB/s
-Matrix width and height:
-2048 x 2048
-Execution duration (µs)
-cold report: 20.48
-warm report: 11.14
-CUDA events: 8.84659
-Combined matrix footprint  32 MiB
-Effective bandwidth        3,792.92 GB/s
 
 Effective bandwidth is not a direct measurement of physical DRAM bandwidth.
 
 14. Launch Statistics
-Launch Statistics describes the configuration and resources required to execute your kernel.
+Launch Statistics describes the configuration and resources required to execute the kernel.
 14.1 Measured launch statistics
 These values are unchanged between cold-cache and warm-cache profiling.
-Metric	Value
-Grid size	4,096 blocks
-Block size	256 threads
-Total threads	1,048,576
-Registers per thread	30
-Static shared memory per block	4,224 bytes
-Dynamic shared memory per block	0 bytes
-Driver shared memory per block	1,024 bytes
-Shared memory configuration size	65,536 bytes
-Stack size	1,024 bytes
-Number of SMs	84
-Number of TPCs	42
-Waves per SM	8.13
-Cluster size	0
-Preferred cluster size	0
-Function cache configuration	CachePreferNone
-Cluster scheduling policy	PolicySpread
+Metric                                Value
+Grid size                             4,096 blocks
+Block size                            256 threads
+Total threads                         1,048,576
+Registers per thread                  30
+Static shared memory per block        4,224 bytes
+Dynamic shared memory per block       0 bytes
+Driver shared memory per block        1,024 bytes
+Shared memory configuration size      65,536 bytes
+Stack size                            1,024 bytes
+Number of SMs                         84
+Number of TPCs                        42 (TPC: Texture Processing Cluster)
+Waves per SM                          8.13
+Cluster size                          0
+Preferred cluster size                0
+Function cache configuration          CachePreferNone
+Cluster scheduling policy             PolicySpread
 Uses Green Context	0
 WorkID requests	0
 
@@ -2385,25 +2368,21 @@ and allocated at launch:
 kernel<<<grid, block, shared_memory_bytes>>>();
 
 
-Your kernel uses static shared memory exclusively.
+The kernel uses static shared memory exclusively.
 
 The driver additionally reserves 1,024 bytes per block.
 
 The nominal combined shared-memory requirement is:
-\[
-4,224+1,024=5,248\text{ bytes per block}
-\]
+4,224+1,024=5,248 bytes per block
 
 Actual hardware resource accounting can include allocation granularity.
+          
 14.3 Shared memory configuration size
 Your report displays:
 Shared Memory Configuration Size = 65.54 KB
 
-
 That corresponds to:
-\[
-65,536\text{ bytes}=64\text{ KiB}
-\]
+65,536 bytes = 64 KiB
 
 This is not the maximum shared-memory capacity of the RTX 5080.
 
@@ -2412,29 +2391,31 @@ Your GPU supports up to 100 KiB of shared memory per SM. The configured capacity
 On Blackwell compute capability 12.0, supported shared-memory configurations include 0, 8, 16, 32, 64 and 100 KiB. 
 CUDA Programming Guide
 
-
 The configured carveout and maximum hardware capacity are two different concepts.
+          
 14.4 What is CachePreferNone?
 Function Cache Configuration = CachePreferNone
 
-
-It indicates that the function has not requested a particular L1/shared-memory cache preference through the corresponding CUDA function cache configuration mechanism.
+It indicates that the function has not requested a particular L1/shared-memory cache preference through 
+the corresponding CUDA function cache configuration mechanism.
 
 It does not mean:
 Caching disabled
 
-
 Nor is it equivalent to:
 --cache-control none
 
-
 These are two completely different settings.
+          
 14.5 Stack size
-The reported stack size is a stack-related runtime configuration, not proof that each thread actually uses 1,024 bytes of local memory during execution.
+The reported stack size is a stack-related runtime configuration, not proof that each thread actually uses 
+1,024 bytes of local memory during execution.
 
-Your local-load and local-store counters are zero.
+The local-load and local-store counters are zero.
+          
 14.6 Clusters, Green Context and WorkID
-A thread block cluster enables a group of blocks to be scheduled cooperatively with access to cluster-level functionality such as distributed shared memory.
+A thread block cluster enables a group of blocks to be scheduled cooperatively with access to cluster-level 
+functionality such as distributed shared memory.
 
 Your GPU reports cluster support, but this particular kernel does not use a cluster launch.
 
@@ -2443,31 +2424,33 @@ Cluster Size = 0
 Preferred Cluster Size = 0
 DSMEM activity = 0
 
+The blank Impact of Varying Cluster Size chart should be treated as not applicable to this ordinary launch, 
+not as proof that the GPU does not support clusters.
 
-The blank Impact of Varying Cluster Size chart should be treated as not applicable to this ordinary launch, not as proof that the GPU does not support clusters.
+Green Contexts are mechanisms for managing and partitioning GPU execution resources. Your kernel does not 
+use one.
 
-Green Contexts are mechanisms for managing and partitioning GPU execution resources. Your kernel does not use one.
-
-The WorkID counters are also zero; there is no measured activity in the WorkID-specific mechanism represented by that table.
+The WorkID counters are also zero; there is no measured activity in the WorkID-specific mechanism represented 
+by that table.
 
 For this implementation, there is no need to optimize these features.
+          
 15. Occupancy analysis
 Occupancy is one of the most frequently misunderstood CUDA performance concepts.
 15.1 Definition of occupancy
-Occupancy represents the number of resident active warps relative to the hardware's maximum supported resident warp count.
-\[
+Occupancy represents the number of resident active warps relative to the hardware's maximum supported 
+resident warp count.
 Occupancy=
-\frac{\text{Active warps per SM}}
-{\text{Maximum warps per SM}}
-\times100
-\]
+((Active warps per SM) / (Maximum warps per SM)) x 100
+          
 We must distinguish theoretical occupancy from achieved occupancy.
-Occupancy type	Definition
-Theoretical occupancy	Maximum possible occupancy given the launch configuration and resource requirements
-Achieved occupancy	Average measured occupancy during execution
+Occupancy type                Definition
+Theoretical occupancy         Maximum possible occupancy given the launch configuration and resource requirements
+Achieved occupancy            Average measured occupancy during execution
 
 15.2 Occupancy resource limitations
-Your cold-cache Occupancy screenshot shows:
+          
+The cold-cache Occupancy screenshot shows:
 Resource limitation	Maximum blocks per SM
 SM block limit	24
 Register limit	8
@@ -2476,126 +2459,104 @@ Warp limit	6
 Barrier limit	24
 
 The number of resident blocks is limited by the smallest of these values:
-\[
-B_{\text{resident}}=\min(24,8,12,6,24)
-\]
-
-\[
-B_{\text{resident}}=6
-\]
+B_resident = min(24,8,12,6,24)
+B_resident = 6
 
 15.3 Why is the warp limit six blocks?
 Each block contains:
-\[
-\frac{256}{32}=8\text{ warps}
-\]
+256 threads per block / 32 threads per warp = 8 warps
 
 Your RTX 5080 supports 48 resident warps per SM.
-\[
-\frac{48}{8}=6\text{ blocks per SM}
-\]
+48 / 8 =6 blocks per SM
 
 Therefore:
-\[
-6\times8=48\text{ resident warps}
-\]
+6 x 8=48 resident warps
 
-\[
-\frac{48}{48}\times100=100\%
-\]
+(48 / 48) x 100 = 100%
 One SM at theoretical maximum occupancy:
 Block 0     Block 1      Block 2
 8 warps     8 warps      8 warps       
 Block 3     Block 4      Block 5
 8 warps     8 warps      8 warps
+          
 6 blocks
 48 warps
 1,536 Threads
-This confirms that your current block configuration is capable of achieving full theoretical occupancy.
+This confirms that the current block configuration is capable of achieving full theoretical occupancy.
 15.4 Register usage
-Your kernel uses 30 registers per thread.
+The kernel uses 30 registers per thread. 30 registers per thread because the CUDA compiler determined that 
+this number of registers was appropriate for the compiled kernel. This number was determined during 
+compilation by ptxas.
+The compiler may need registers to hold:
+Value               Purpose
+threadIdx.x         Thread's horizontal position
+threadIdx.y         Thread's vertical position
+blockIdx.x          Block's horizontal position
+blockIdx.y          Block's vertical position
+x                   Global column index
+y                   Global row index
 
 The nominal register requirement per block is:
-\[
-30\times256=7,680
-\]
+30 registers x 256 thread per block = 7,680 registers
 
 For six blocks:
-\[
-7,680\times6=46,080
-\]
+7,680 x 6 = 46,080
 
 The SM has 65,536 registers.
 
-Hardware allocation granularity must be considered for exact residency calculations. Nevertheless, the profiler confirms that registers do not prevent six blocks from being resident.
+Hardware allocation granularity must be considered for exact residency calculations. Nevertheless, the profiler 
+confirms that registers do not prevent six blocks from being resident.
 
-Your register-count occupancy graph demonstrates that the current value of 30 registers is comfortably within the range that supports full theoretical occupancy.
+The register-count occupancy graph demonstrates that the current value of 30 registers is comfortably within 
+the range that supports full theoretical occupancy.
 
 Approximate plateaus from the graph are:
-Registers per thread	Theoretical occupancy
-Up to 40	100%
-41–48	83.33%
-49–64	66.67%
-65–80	50%
-81–128	33.33%
+Registers per thread                    Theoretical occupancy
+Up to 40                                100%
+41–48                                   83.33%
+49–64                                   66.67%
+65–80                                   50%
+81–128                                  33.33%
 Above 128, within supported limits	16.67%
 
 These plateaus apply to the modeled configuration in the screenshot, not to every possible kernel.
-Should you reduce the register count below 30?
+Should we reduce the register count below 30?
 Not simply to increase occupancy.
 
-Your theoretical occupancy is already 100%.
+The theoretical occupancy is already 100%.
 
-Reducing register usage further could increase instruction overhead or introduce register spilling without increasing maximum residency.
+Reducing register usage further could increase instruction overhead or introduce register spilling without 
+increasing maximum residency.
+          
 15.5 Achieved occupancy
-Metric	Cold	Warm
-Theoretical occupancy	100%	100%
-Achieved occupancy	91.43%	83.81%
-Achieved active warps per SM	43.89	Approximately 40.23
-Active warps per scheduler	10.92	10.04
+Metric                            Cold      Warm
+Theoretical occupancy             100%      100%
+Achieved occupancy                91.43%    83.81%
+Achieved active warps per SM      43.89     Approximately 40.23
+Active warps per scheduler        10.92     10.04
 
-Cold-cache achieved occupancy
-
-91.43%
-
-
-
-
-Warm-cache achieved occupancy
-
-83.81%
-
-
-
+Cold-cache achieved occupancy             Warm-cache achieved occupancy
+91.43%                                    83.81%
 
 Theoretical occupancy is 100% in both cases.
-The warm-cache kernel is faster even though its achieved occupancy is lower.
-
-Why?
-
+The warm-cache kernel is faster even though its achieved occupancy is lower. Why?
 Because occupancy measures resident warps, not useful instructions executed per cycle.
-
 A cold-cache warp may remain resident for a long time while waiting for memory.
-
 A warm-cache warp can receive its data sooner, execute its remaining instructions and finish.
-
-The warm-cache kernel has fewer resident warps on average, but significantly more ready warps and higher instruction throughput.
+The warm-cache kernel has fewer resident warps on average, but significantly more ready warps and 
+higher instruction throughput.
 
 This demonstrates that maximizing occupancy is not the same thing as maximizing performance.
+          
 15.6 Waves per SM
-Your report shows:
+The report shows:
 Waves Per SM = 8.13
 
-
 The number of concurrently resident blocks across the GPU is theoretically:
-\[
-84\times6=504
-\]
+84 x 6=504
 
 The grid contains 4,096 blocks.
-\[
-\text{Waves}=\frac{4,096}{504}=8.12698
-\]
+Waves = 4,096 / 504 = 8.12698
 
 Thus:
 \[
@@ -2620,10 +2581,20 @@ Wave 6 ------------------------------------- 504
 Wave 7 ------------------------------------- 504
 Wave 8 ------------------------------------- 504
 Wave 9 ---                                   64
-Conceptual waves of resident blocks. Actual block scheduling is continuous and does not necessarily occur in synchronized groups.
-The final partial wave can contribute to reduced hardware utilization near the end of execution, sometimes called a tail effect.
+Conceptual waves of resident blocks. Actual block scheduling is continuous and does not necessarily occur in 
+synchronized groups.
+The final partial wave can contribute to reduced hardware utilization near the end of execution, sometimes 
+called a tail effect.
 
 This is one possible contributor to achieved occupancy being below the theoretical maximum. The screenshots do not establish how much of the occupancy difference is caused specifically by the tail effect.
+When are fewer waves beneficial?
+Reason for fewer waves	Interpretation
+Increased resident block capacity	Potentially beneficial
+Elimination of unnecessary computational work	Beneficial
+Smaller input problem	Not necessarily an optimization
+Insufficient thread blocks	Potential GPU underutilization
+Improved workload decomposition	Potentially beneficial
+          
 15.7 Impact of varying block size
 The block-size graph models how changing the number of threads per block affects theoretical occupancy while holding the other modeled resource requirements appropriately fixed.
 
