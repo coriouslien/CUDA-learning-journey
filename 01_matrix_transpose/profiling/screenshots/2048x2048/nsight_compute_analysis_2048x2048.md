@@ -3461,30 +3461,25 @@ Cold             41,885      43,567     43,066.69
 Warm             20,383      22,211     21,418.30
 
 A simple way to examine the spread is:
-\[
-Spread=\frac{Max-Min}{Average}\times100
-\]
+Spread = (Max-Min / Average) x 100
 
 Cold:
-\[
-\frac{43,567-41,885}{43,066.69}\times100
-\approx3.91\%
-\]
+((43,567-41,885) / 43,066.69) x 100
+approximately 3.91%
 
 Warm:
-\[
-\frac{22,211-20,383}{21,418.30}\times100
-\approx8.53\%
-\]
+((22,211-20,383) / 21,418.30) x 100
+approximately 8.53%
 
 There is a somewhat larger relative spread in active SM cycles for the warm-cache run.
 
-However, the shorter runtime changes the denominator, so the larger percentage should not automatically be interpreted as a serious load-balancing problem.
+However, the shorter runtime changes the denominator, so the larger percentage should not automatically 
+be interpreted as a serious load-balancing problem.
+          
 20.3 Why are DRAM cycles greater than SM cycles?
 In the cold-cache report:
 Average SM Active Cycles   = 43,066.69
 Average DRAM Active Cycles = 262,516
-
 
 These are different hardware clock domains.
 
@@ -3492,10 +3487,10 @@ The report gives approximately:
 SM frequency:   2.28 GHz
 DRAM frequency: 14.74 GHz
 
-
 Therefore, one DRAM-domain cycle is not equivalent in duration to one SM-domain cycle.
 
-You cannot compare their raw cycle counts as if they share one common clock.
+We cannot compare their raw cycle counts as if they share one common clock.
+          
 20.4 Why does the warm DRAM report contain only 60 active cycles?
 This indicates very little physical DRAM activity during the warm-cache profiling interval.
 
@@ -3506,49 +3501,54 @@ L2 hit rate:      99.91%
 DRAM throughput:  0.04%
 DRAM bytes:       3,840
 
-
 provides much stronger evidence of cache residency than any one metric considered independently.
 
 21. Source Counters and branch analysis
 21.1 Branch-related results
 Both reports contain:
-Metric	Value
-Branch instructions	65,536
-Displayed branch instructions ratio	0.02%
-Displayed branch efficiency	0%
-Average divergent branches	0
-Average active threads per warp	32
-Average not-predicated-off threads per warp	31.61
+Metric                                        Value
+Branch instructions                           65,536
+Displayed branch instructions ratio           0.02%
+Displayed branch efficiency                   0%
+Average divergent branches                    0
+Average active threads per warp               32
+Average not-predicated-off threads per warp   31.61 
+(Predicated off (disabled / skipped), Not predicated off (enabled / active):)
 
 There are inconsistencies or ambiguous definitions in these branch-related fields that deserve caution.
 
 For example:
-\[
-\frac{65,536}{2,719,744}\times100
-\approx2.41\%
-\]
+(65,536 / 2,719,744) x 100
+approximately 2.41%
 
 This differs from the displayed Branch Instructions Ratio of 0.02%.
 
-The displayed 0.02 may reflect a ratio or a differently defined metric, but the screenshots are insufficient to determine the reason conclusively.
+The displayed 0.02 may reflect a ratio or a differently defined metric, but the screenshots are insufficient 
+to determine the reason conclusively.
 
-Similarly, the displayed 0% branch efficiency should not be interpreted as proof that every branch diverges, particularly when the reported divergent-branch value is zero.
+Similarly, the displayed 0% branch efficiency should not be interpreted as proof that every branch diverges,
+particularly when the reported divergent-branch value is zero.
 
-The stronger evidence for this aligned case is that average active lanes are 32 and the average non-predicated count is 31.61.
+The stronger evidence for this aligned case is that average active lanes are 32 and the average non-predicated 
+count is 31.61.
 
-To investigate the anomalous branch metrics, examine the raw metric descriptions and the SASS control-flow instructions rather than silently replacing the profiler values.
+To investigate the anomalous branch metrics, examine the raw metric descriptions and the SASS control-flow 
+instructions rather than silently replacing the profiler values.
+          
 21.2 Warp Stall Sampling
-The Source Counters section uses periodic sampling to associate warp states with source-code or machine-instruction locations.
+The Source Counters section uses periodic sampling to associate warp states with source-code or
+machine-instruction locations.
 
-Your results are:
-Ranked location	Cold samples	Cold share	Warm samples	Warm share
-1	1,081	61%	226	25%
-2	230	13%	140	16%
-3	140	8%	53	6%
-4	102	6%	51	6%
-5	33	2%	47	5%
+The results are:
+Ranked location  Cold samples  Cold share   Warm samples  Warm share
+1                1,081         61%          226           25%
+2                230           13%          140           16%
+3                140            8%          53             6%
+4                102            6%          51             6%
+5                33             2%          47             5%
 
-These are rankings within each report; the truncated source-location labels do not establish that the ranked locations correspond to the same instructions in both configurations.
+These are rankings within each report; the truncated source-location labels do not establish that the
+ranked locations correspond to the same instructions in both configurations.
 Share of samples attributed to the highest-ranked source location:
 Cold -------------------------------------                        61%
 Warm -------------                                                25%
@@ -3557,55 +3557,60 @@ In cold cache, a single location accounts for a large portion of the sampled act
 
 In warm cache, the samples are more distributed.
 
-Because the kernel durations differ substantially and sampling is statistical, raw sample counts are not directly comparable as exact stall-cycle counts.
+Because the kernel durations differ substantially and sampling is statistical, raw sample counts are not 
+directly comparable as exact stall-cycle counts.
+          
 21.3 Most Instructions Executed
 The top displayed source instruction locations each report:
 32,768 executions
 
-
 This equals the total number of launched warps.
 
-It is consistent with a particular static SASS instruction executing once per launched warp.
-21.4 What should you investigate in the Source view?
-Your earlier decision to compile with:
+It is consistent with a particular static SASS instruction executing once per launched 
+          
+21.4 What should we investigate in the Source view?
+The earlier decision to compile with:
 --generate-line-info
+is useful because Nsight Compute can associate machine instructions with CUDA C++ source lines without 
+requiring an unoptimized -G build.
 
+For a deeper analysis, open the Source tab, display the CUDA C++ and SASS views together, and navigate to 
+the highest-ranked stall location.
 
-is useful because Nsight Compute can associate machine instructions with CUDA C++ source lines without requiring an unoptimized -G build.
-
-For a deeper analysis, open the Source tab, display the CUDA C++ and SASS views together, and navigate to the highest-ranked stall location.
-
-You should identify the instruction that is waiting and trace backward to the instruction producing the operand it needs.
+The should identify the instruction that is waiting and trace backward to the instruction producing the 
+operand it needs.
 
 For example, the consuming instruction might be:
 STS [R30], R10
 
-
 while the producer is:
 LDG R10, [R20]
 
-
-The consuming instruction may receive the stall attribution even though the underlying waiting is caused by the producer's outstanding memory operation.
+The consuming instruction may receive the stall attribution even though the underlying waiting is caused by 
+the producer's outstanding memory operation.
 
 This producer-consumer relationship is a fundamental skill in SASS-level performance analysis.
 
-Your current screenshots provide enough evidence to identify the general performance problem, but not the exact SASS address or source line responsible for the largest stall concentration.
+The current screenshots provide enough evidence to identify the general performance problem, but not the 
+exact SASS address or source line responsible for the largest stall concentration.
 
 22. Nsight Compute profiling warnings and recommendations
 The profiler generated several optimization recommendations in your screenshots.
 
-It is important to understand that an optimization warning is a diagnostic hypothesis, not necessarily a defect in your program.
+It is important to understand that an optimization warning is a diagnostic hypothesis, not necessarily 
+a defect in the program.
 
 Some warnings are highly relevant to your kernel. Others describe hardware that your algorithm does not need to use.
+          
 22.1 Summary of profiler recommendations
-Recommendation	Cold cache	Warm cache
-High Throughput	DRAM	L2
-Low Compute Utilization — estimated local speedup	94.79%	89.53%
-Issue Slot Utilization — estimated local speedup	13.06%	15.36%
-Long Scoreboard — estimated speedup	13.06%	15.36%
-Achieved Occupancy — estimated speedup	Not shown	15.36%
-Overall estimated speedup in Summary	13.06%	15.36%
-Estimated runtime improvement	2.67 µs	1.71 µs
+Recommendation                                       Cold cache     Warm cache
+High Throughput                                      DRAM           L2
+Low Compute Utilization — estimated local speedup    94.79%         89.53%
+Issue Slot Utilization — estimated local speedup     13.06%         15.36%
+Long Scoreboard — estimated speedup                  13.06%         15.36%
+Achieved Occupancy — estimated speedup               Not shown      15.36%
+Overall estimated speedup in Summary                 13.06%         15.36%
+Estimated runtime improvement                        2.67 µs        1.71 µs
 
 22.2 Warning 1 — High Throughput
 The cold-cache report directs you toward DRAM analysis.
@@ -3613,15 +3618,16 @@ The cold-cache report directs you toward DRAM analysis.
 The warm-cache report directs you toward L2 analysis.
 
 This recommendation is consistent with the measured hardware throughput values.
-Configuration	Most heavily utilized memory subsystem	Throughput
-Cold cache	DRAM	86.94%
-Warm cache	L2	84.64%
+Configuration       Most heavily utilized memory subsystem    Throughput
+Cold cache          DRAM                                      86.94%
+Warm cache          L2                                        84.64%
 
 This is a highly relevant diagnostic message.
+It means that further improvements may require reducing traffic, improving memory-system efficiency, 
+or moving work away from the most heavily utilized subsystem.
 
-It means that further improvements may require reducing traffic, improving memory-system efficiency, or moving work away from the most heavily utilized subsystem.
-
-For a standalone out-of-place transpose, however, the logical requirement to read every input element and write every output element cannot simply be eliminated.
+For a standalone out-of-place transpose, however, the logical requirement to read every input element and 
+write every output element cannot simply be eliminated.
 
 A larger application could sometimes avoid materializing a transpose through layout-aware access or kernel fusion, but that is a different algorithmic optimization.
 22.3 Warning 2 — Low Compute Utilization
