@@ -3244,13 +3244,22 @@ Total warp schedulers         336
 
 Calculate instructions per scheduler:
 The previous calculations for the 2048 × 2048 matrix transpose:
-Property	Value
-Instructions per warp	83
-Warps per block	8
-Instructions per block	664
-Total blocks	4,096
-Total executed warp instructions	2,719,744
-Total warp schedulers	336
+Property                             Value
+Instructions per warp                83
+Warps per block                      8
+Instructions per block               664
+Total blocks                         4,096
+Total executed warp instructions     2,719,744
+Total warp schedulers                336
+
+Important distinction
+Metric                                   Meaning
+Instructions per warp                    83
+Instructions per block                   664
+Average instructions per scheduler       8,094.48
+Average instructions per SM              32,377.90
+Total GPU instructions                   2,719,744
+
           
 These are useful cross-checks for validating the understanding of the instruction metrics.
 Calculation summary:
@@ -3277,12 +3286,11 @@ Control
 ----                                                                 ~65,500 
 
 The dominant instruction category is integer instructions, followed by load/store instructions.
-
 Approximately 55% of the executed instructions are classified as integer instructions.
-
-This is especially interesting because the mathematical transpose operation itself requires no floating-point arithmetic.
+The mathematical transpose operation itself requires no floating-point arithmetic.
+          
 19.7 Why are there so many integer instructions?
-Your CUDA kernel must calculate:
+The CUDA kernel must calculate:
 - Thread and block coordinates.
 - Global input and output indices.
 - Shared-memory offsets.
@@ -3296,51 +3304,49 @@ int y = blockIdx.y * TILE_DIM + threadIdx.y;
 
 int index = (y + j) * width + x;
 
+Although this source code is short, its GPU machine-code implementation may involve several instructions, 
+predicate operations, address calculations and movement of kernel parameters.
 
-Although this source code is short, its GPU machine-code implementation may involve several instructions, predicate operations, address calculations and movement of kernel parameters.
+The large integer instruction count is an opportunity for future investigation, but it is not yet proof that integer
+throughput is the main runtime bottleneck.
+          
+19.8 Explanation of the SASS opcodes in the screenshots
+Opcode    Meaning                                            Likely role in the transpose
+IMAD      Integer multiply-add                               Indexing and address calculation
+ISETP     Integer comparison and predicate setting           Matrix bounds checks
+LDC       Load constant data                                 Kernel parameters and constants
+IADD3     Three-input integer addition                       Index and offset arithmetic
+STS       Store shared memory                                Populate shared-memory tile
+STG       Store global memory                                Write transposed matrix
+S2R       Move special-register value to regular register    Thread/block identifiers
+LDS       Load shared memory                                 Retrieve transposed tile elements
+LDG       Load global memory                                 Read input matrix
+LDCU      Load constant into uniform register                Warp-uniform parameters
+EXIT      Exit instruction                                   Control flow and termination
+UMOV      Uniform register move                              Uniform values
+ULEA      Uniform effective-address computation              Uniform indexing/address arithmetic
+S2UR      Move special-register value to uniform register    Uniform special-register values
+LEA       Effective-address calculation                      Address construction
+BAR       Barrier instruction                                Block synchronization
 
-The large integer instruction count is an opportunity for future investigation, but it is not yet proof that integer throughput is the main runtime bottleneck.
-19.8 Explanation of the SASS opcodes in your screenshots
-Opcode	Meaning	Likely role in the transpose
-IMAD	Integer multiply-add	Indexing and address calculation
-ISETP	Integer comparison and predicate setting	Matrix bounds checks
-LDC	Load constant data	Kernel parameters and constants
-IADD3	Three-input integer addition	Index and offset arithmetic
-STS	Store shared memory	Populate shared-memory tile
-STG	Store global memory	Write transposed matrix
-S2R	Move special-register value to regular register	Thread/block identifiers
-LDS	Load shared memory	Retrieve transposed tile elements
-LDG	Load global memory	Read input matrix
-LDCU	Load constant into uniform register	Warp-uniform parameters
-EXIT	Exit instruction	Control flow and termination
-UMOV	Uniform register move	Uniform values
-ULEA	Uniform effective-address computation	Uniform indexing/address arithmetic
-S2UR	Move special-register value to uniform register	Uniform special-register values
-LEA	Effective-address calculation	Address construction
-BAR	Barrier instruction	Block synchronization
-
-The exact source-code mapping requires viewing your actual disassembly. The likely roles in this table are interpretations based on the kernel structure.
+The exact source-code mapping requires viewing the actual disassembly. The likely roles in this table are
+interpretations based on the kernel structure.
 IMAD
 A conceptual integer multiply-add operation is:
 result = a * b + c;
-
-
 This is particularly useful for expressions such as:
 row * width + col
 
 
 ISETP
 This opcode performs an integer comparison and sets predicate information.
-
 It can be associated with conditions such as:
 if (x < width)
-
-
 or:
 if (y + j < height)
 
-
-Although your 2048 × 2048 matrix has no partial tiles, the compiler still generates runtime checking instructions unless it can prove that the checks are unnecessary.
+Although the 2048 × 2048 matrix has no partial tiles, the compiler still generates runtime checking 
+instructions unless it can prove that the checks are unnecessary.
 
 This explains why a dimension-aligned fast path might reduce integer and predicate instruction overhead.
 LDC and LDCU
@@ -3350,42 +3356,45 @@ The compiler may use ordinary or uniform registers depending on whether the valu
 Uniform datapath
 Warp-uniform values are values shared by all relevant lanes in a warp.
 
-For example, matrix width is normally the same for all threads participating in a launch, while threadIdx.x differs across the lanes of a row-oriented warp.
+For example, matrix width is normally the same for all threads participating in a launch, while threadIdx.x 
+differs across the lanes of a row-oriented warp.
 
-The uniform datapath can process certain shared values without duplicating all the corresponding work in lane-specific registers.
+The uniform datapath can process certain shared values without duplicating all the corresponding work in 
+lane-specific registers.
+                
 19.9 Deriving the major memory-instruction counts
 For each warp:
-Instruction	Expected dynamic executions
-LDG	4
-STS	4
-LDS	4
-STG	4
-Total principal data-movement instructions	16
+Instruction    Expected dynamic executions
+LDG            4
+STS            4
+LDS            4
+STG            4
+Total principal data-movement instructions   16
 
 Across the grid:
-\[
-32,768\times16=524,288
-\]
+32,768 x 16 = 524,288
 
 This matches the sum of the four principal memory-instruction counts:
-Instruction category	Count
-Global loads	131,072
-Shared stores	131,072
-Shared loads	131,072
-Global stores	131,072
-Total	524,288
+Instruction category      Count
+Global loads              131,072
+Shared stores             131,072
+Shared loads              131,072
+Global stores             131,072
+Total                     524,288
 
 The proportion of these principal data-movement instructions among all executed instructions is:
-\[
-\frac{524,288}{2,719,744}\times100
-\approx19.28\%
-\]
+(524,288 / 2,719,744) x 100
+approximately 19.28%
 
-The remaining instructions include integer arithmetic, predicates, constants, synchronization, control flow and other operations.
+The remaining instructions include integer arithmetic, predicates, constants, synchronization, control 
+flow and other operations.
 
-It would be incorrect to characterize every remaining instruction as unnecessary overhead. Much of that work is required to implement the algorithm.
+It would be incorrect to characterize every remaining instruction as unnecessary overhead. Much of that work 
+is required to implement the algorithm.
+          
 19.10 Why are instruction counts identical between cold and warm cache?
-The GPU executes the same machine-code implementation with the same input dimensions and launch configuration.
+The GPU executes the same machine-code implementation with the same input dimensions and launch 
+configuration.
 
 A cache hit can make a load operation complete sooner without changing the global-load instruction itself.
 
@@ -3404,33 +3413,38 @@ Cold cache:
 Warm cache:
 25,316 elapsed cycles
 
-
-The instruction count does not explain the performance difference. Instruction readiness and memory-service behavior do.
+The instruction count does not explain the performance difference. Instruction readiness and memory-service 
+behavior do.
 
 This is a very important example of the distinction between instruction count and instruction execution time.
 
 20. GPU and Memory Workload Distribution
 This section reports how hardware activity is distributed among GPU units.
 20.1 Measured average active cycles
-Hardware unit	Cold cache	Warm cache
-SM	43,066.69	21,418.30
-SMSP	43,197.42	21,434.61
-L1	43,066.69	21,418.30
-L2	42,998.69	20,206.88
-DRAM	262,516	60
+Hardware unit    Cold cache        Warm cache
+SM              43,066.69          21,418.30
+SMSP            43,197.42          21,434.61
+L1              43,066.69          21,418.30
+L2              42,998.69          20,206.88
+DRAM            262,516            60
 
+Property                             SM   SMSP
+Number on RTX 5080                   84   336
+Warp schedulers per unit             4    1
+Maximum resident warps per unit      48   12
+Nsight Compute metric prefix        sm__  smsp__
+
+          
 What is SMSP?
 SMSP refers to an SM subpartition.
 
 Your GPU has four scheduler-associated subpartitions per SM, giving 336 across the GPU.
-
 Many Nsight Compute counters use prefixes such as:
 sm__
 smsp__
 l1tex__
 lts__
 dram__
-
 
 These identify the hardware unit or counter domain associated with the metric.
 Metric prefix	Hardware domain
@@ -3439,10 +3453,12 @@ smsp__	SM subpartition
 l1tex__	L1/TEX subsystem
 lts__	L2 cache slice subsystem
 dram__	Device-memory subsystem
+
+          
 20.2 SM active-cycle distribution
-Configuration	Minimum	Maximum	Average
-Cold	41,885	43,567	43,066.69
-Warm	20,383	22,211	21,418.30
+Configuration    Minimum     Maximum    Average
+Cold             41,885      43,567     43,066.69
+Warm             20,383      22,211     21,418.30
 
 A simple way to examine the spread is:
 \[
