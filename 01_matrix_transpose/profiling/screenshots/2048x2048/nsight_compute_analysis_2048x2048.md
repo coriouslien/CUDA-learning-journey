@@ -3203,30 +3203,32 @@ instructions in the compiled kernel.
           
 19.3 Derive executed instructions per warp
 Your grid launches 32,768 warps.
-\[
-\frac{2,719,744}{32,768}=83
-\]
+(2,719,744 execute instructions / 32,768 warps) = 83 execute instructions per warp
 
 That is an average of 83 executed warp instructions per launched warp.
+          
 19.4 Instructions per block
-\[
-83\times8=664
-\]
+83 execute instructions per warp x 8 warp per block = 664 instructions per block
 
 19.5 Instructions per scheduler
-Your GPU has:
-\[
-84\times4=336\text{ schedulers}
-\]
+The GPU has:
+84 SMs x 4 schedulers per SM =336 schedulers
 
 Therefore:
-\[
-\frac{2,719,744}{336}=8,094.47619
-\]
+(2,719,744 execute instructions / 336 warp schedulers) = 8,094.47619 Average instructions per scheduler
 
 This exactly explains the reported average of 8,094.48.
 
-These are useful cross-checks for validating your understanding of the instruction metrics.
+These are useful cross-checks for validating the understanding of the instruction metrics.
+Calculation summary:
+Metric                                 Calculation          Result
+Instructions per warp                  Given                83
+Warps per block                        256 ÷ 32             8
+Instructions per block                 83 × 8               664
+Total instructions                     664 × 4,096          2,719,744
+Total warp schedulers                  84 × 4               336
+Average instructions per scheduler     2,719,744 ÷ 336      8,094.48
+          
 19.6 Executed instruction categories
 Both reports show essentially the same instruction mix.
 Approximate counts visually derived from the instruction category charts:
