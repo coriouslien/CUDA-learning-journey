@@ -2944,7 +2944,14 @@ Long Scoreboard proportion                       76.4%          38.4%
 
 Average Not-Predicated-Off Threads per Warp measures the average number of threads within an executed warp 
 instruction whose execution is enabled by the instruction's predicate.
+
+Both cache configurations achieved an average of 31.61 not-predicated-off threads per warp instruction, 
+corresponding to approximately 98.78% of the maximum warp width. This indicates high instruction-level 
+thread participation. The identical values are consistent with both configurations executing the same 
+kernel and control-flow conditions. Further instruction-level analysis would be required to identify 
+the precise reason for the small deviation from 32.
           
+
 18.2 What are warp cycles per issued instruction?
 This metric measures the average interval, expressed in warp cycles, associated with issuing consecutive 
 instructions.
@@ -3219,6 +3226,32 @@ Therefore:
 
 This exactly explains the reported average of 8,094.48.
 
+Instructions for the entire grid:
+For the 2048 × 2048 matrix:
+Property                      Value
+Grid dimensions               64 × 64
+Thread blocks per grid        4,096
+Threads per block             256
+Warps per block               8
+Instructions per warp         83
+Instructions per block        664
+
+Number of warp schedulers:
+Hardware resource             Quantity
+SMs per GPU                   84
+Warp schedulers per SM        4
+Total warp schedulers         336
+
+Calculate instructions per scheduler:
+The previous calculations for the 2048 × 2048 matrix transpose:
+Property	Value
+Instructions per warp	83
+Warps per block	8
+Instructions per block	664
+Total blocks	4,096
+Total executed warp instructions	2,719,744
+Total warp schedulers	336
+          
 These are useful cross-checks for validating the understanding of the instruction metrics.
 Calculation summary:
 Metric                                 Calculation          Result
