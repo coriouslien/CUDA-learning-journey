@@ -3345,8 +3345,8 @@ if (x < width)
 or:
 if (y + j < height)
 
-Although the 2048 × 2048 matrix has no partial tiles, the compiler still generates runtime checking 
-instructions unless it can prove that the checks are unnecessary.
+Although the 2048 × 2048 matrix has no partial tiles, the compiler still generates 
+runtime checking  instructions unless it can prove that the checks are unnecessary.
 
 This explains why a dimension-aligned fast path might reduce integer and predicate instruction overhead.
 LDC and LDCU
@@ -3612,10 +3612,24 @@ Achieved Occupancy — estimated speedup               Not shown      15.36%
 Overall estimated speedup in Summary                 13.06%         15.36%
 Estimated runtime improvement                        2.67 µs        1.71 µs
 
-22.2 Warning 1 — High Throughput
-The cold-cache report directs you toward DRAM analysis.
+The profiler estimated potential runtime improvements of 2.67 µs and 1.71 µs under 
+cold-cache and warm-cache conditions, respectively. The larger absolute improvement 
+under cold-cache conditions may be attributable to its longer execution duration and 
+different performance limitations. These estimates represent potential optimization
+opportunities rather than measured improvements. The corresponding prioritized rules 
+and relative speedup percentages should be examined before drawing further conclusions.
 
-The warm-cache report directs you toward L2 analysis.
+Key concepts:
+Metric                  Meaning
+Duration                Actual measured kernel execution time
+Estimated Speedup       Potential percentage reduction in runtime
+Estimated Runtime       Improvement	Potential absolute time saving
+Measured Speedup        Actual improvement verified after optimization
+          
+22.2 Warning 1 — High Throughput
+The cold-cache report directs we toward DRAM analysis.
+
+The warm-cache report directs we toward L2 analysis.
 
 This recommendation is consistent with the measured hardware throughput values.
 Configuration       Most heavily utilized memory subsystem    Throughput
@@ -3623,13 +3637,15 @@ Cold cache          DRAM                                      86.94%
 Warm cache          L2                                        84.64%
 
 This is a highly relevant diagnostic message.
-It means that further improvements may require reducing traffic, improving memory-system efficiency, 
-or moving work away from the most heavily utilized subsystem.
+It means that further improvements may require reducing traffic, improving memory-system
+efficiency,  or moving work away from the most heavily utilized subsystem.
 
-For a standalone out-of-place transpose, however, the logical requirement to read every input element and 
-write every output element cannot simply be eliminated.
+For a standalone out-of-place transpose, however, the logical requirement to read every 
+input element and write every output element cannot simply be eliminated.
 
-A larger application could sometimes avoid materializing a transpose through layout-aware access or kernel fusion, but that is a different algorithmic optimization.
+A larger application could sometimes avoid materializing a transpose through layout-aware
+access or kernel fusion, but that is a different algorithmic optimization.
+          
 22.3 Warning 2 — Low Compute Utilization
 The profiler reports:
 Cold cache:
@@ -3637,58 +3653,67 @@ Estimated Local Speedup = 94.79%
 
 Warm cache:
 Estimated Local Speedup = 89.53%
-
-
-The associated ALU utilization KPIs are:
-Metric	Cold	Warm
-ALU utilization KPI	5.20983%	10.4748%
+The associated ALU utilization KPIs are: (KPI: key performance indicators)
+Metric                   Cold         Warm
+ALU utilization KPI      5.20983%     10.4748%
 
 Observe:
-\[
-100-5.20983\approx94.79\%
-\]
+100 - 5.20983 approximately 94.79%
 
-\[
-100-10.4748\approx89.53\%
-\]
+100 - 10.4748 approximately 89.53%
 
 The large percentages are associated with low local compute-pipeline utilization.
 
-However, that does not mean you can reduce the entire transpose execution time by 94.79% or 89.53%.
+However, that does not mean you can reduce the entire transpose execution time by 94.79% 
+or 89.53%.
 
-Your transpose does not require substantial arithmetic computation. Increasing the utilization of an arithmetic pipeline by adding unnecessary calculations would not improve the algorithm.
-
+The transpose does not require substantial arithmetic computation. Increasing the 
+utilization of an arithmetic pipeline by adding unnecessary calculations would not 
+improve the algorithm.
 In fact, doing so would likely make it slower.
 
-Assessment: This recommendation is useful for understanding hardware utilization, but it is not a primary optimization target for your matrix transpose.
+Assessment: This recommendation is useful for understanding hardware utilization, but it is 
+not a primary optimization target for the matrix transpose.
+          
 22.4 Warning 3 — Issue Slot Utilization
-The cold-cache recommendation states that the scheduler issues approximately once every 5.3 cycles.
+The cold-cache recommendation states that the scheduler issues approximately once every 5.3
+cycles.
 
-The warm-cache recommendation states that the scheduler issues approximately once every 2.6 cycles.
+The warm-cache recommendation states that the scheduler issues approximately once every 2.6
+cycles.
 
-This is meaningful because the kernel has a substantial number of resident warps, yet relatively few of those warps are eligible.
+This is meaningful because the kernel has a substantial number of resident warps, yet
+relatively few of those warps are eligible.
 
 The underlying issue is not primarily insufficient theoretical occupancy.
 
 Instead, the problem is the availability of ready instructions.
 
-Potential optimization directions include greater instruction-level parallelism, overlapping independent memory operations, and reducing dependent instructions where possible.
+Potential optimization directions include greater instruction-level parallelism, overlapping
+independent memory operations, and reducing dependent instructions where possible.
 
-However, if the relevant memory subsystem is already highly utilized, eliminating scheduler idle cycles may not produce a proportional reduction in runtime.
+However, if the relevant memory subsystem is already highly utilized, eliminating scheduler
+idle cycles may not produce a proportional reduction in runtime.
+          
 22.5 Warning 4 — Long Scoreboard Stalls
 This is the most important warning for your cold-cache configuration.
-Metric	Cold cache	Warm cache
-Long Scoreboard cycles	44.4918	10.224
-Proportion of warp cycles	76.4%	38.4%
-Estimated speedup	13.06%	15.36%
+Metric                        Cold cache      Warm cache
+Long Scoreboard cycles        44.4918         10.224
+Proportion of warp cycles     76.4%           38.4%
+Estimated speedup             13.06%          15.36%
 
-The profiler recommends examining data locality, memory-access patterns, cache configuration and shared-memory usage.
+The profiler recommends examining data locality, memory-access patterns, cache configuration
+and shared-memory usage.
 
-However, your analysis has already established that the global memory accesses are coalesced and that shared-memory padding is highly effective.
+However, the analysis has already established that the global memory accesses are coalesced 
+and that shared-memory padding is highly effective.
 
-Therefore, some of the general optimization suggestions have already been addressed by your implementation.
+Therefore, some of the general optimization suggestions have already been addressed by 
+your implementation.
 
-The next logical optimization direction would be to examine whether you can overlap or reduce the remaining memory dependencies.
+The next logical optimization direction would be to examine whether we can overlap or 
+reduce the remaining memory dependencies.
+          
 22.6 Why is the estimated speedup larger for warm cache?
 The warm-cache report estimates 15.36%, while the cold-cache report estimates 13.06%.
 
@@ -3701,31 +3726,37 @@ Warm cache:
 Fewer Long Scoreboard stalls
 Larger estimated speedup
 
+The estimated speedup is not simply the percentage of warp cycles spent in a particular
+stall state.
 
-The estimated speedup is not simply the percentage of warp cycles spent in a particular stall state.
+It also reflects the profiler's model of available optimization potential and other 
+limiting resources.
 
-It also reflects the profiler's model of available optimization potential and other limiting resources.
-
-In the cold-cache case, DRAM is already heavily utilized. Reducing some dependency waiting may still leave a strong DRAM throughput limitation.
+In the cold-cache case, DRAM is already heavily utilized. Reducing some dependency waiting 
+may still leave a strong DRAM throughput limitation.
 
 In the warm-cache case, the balance between limiting resources is different.
 
-Therefore, do not interpret the larger warm-cache estimate as evidence that warm-cache memory latency is worse.
+Therefore, do not interpret the larger warm-cache estimate as evidence that warm-cache 
+memory latency is worse.
+          
 22.7 Warning 5 — Achieved Occupancy
-Your warm-cache report shows:
+The warm-cache report shows:
 Theoretical Occupancy = 100%
 Achieved Occupancy    = 83.8078%
 
-
 The profiler suggests reducing scheduling overhead or workload imbalances.
+However, the resource allocation already supports the maximum theoretical occupancy.
 
-However, your resource allocation already supports the maximum theoretical occupancy.
+The difference can arise from the time required for blocks and warps to enter and leave
+execution, partially populated final waves, different warp lifetimes and other runtime effects.
 
-The difference can arise from the time required for blocks and warps to enter and leave execution, partially populated final waves, different warp lifetimes and other runtime effects.
+There is no evidence that register pressure or shared-memory allocation is preventing full
+theoretical occupancy in the current launch.
 
-There is no evidence that register pressure or shared-memory allocation is preventing full theoretical occupancy in your current launch.
-
-I would not reduce the register count or redesign the shared-memory tile solely to address this warning.
+We would not reduce the register count or redesign the shared-memory tile solely to address
+this warning.
+          
 22.8 Can the estimated speedups be added together?
 No.
 
@@ -3734,13 +3765,11 @@ Achieved Occupancy:     15.36%
 Long Scoreboard:        15.36%
 Issue Slot Utilization: 15.36%
 
-
 It would be incorrect to calculate:
-\[
-15.36+15.36+15.36=46.08\%
-\]
+15.36+15.36+15.36=46.08%
 
-These recommendations can describe overlapping manifestations of the same performance limitations.
+These recommendations can describe overlapping manifestations of the same performance
+limitations.
 
 For example:
 Memory dependency
@@ -3751,36 +3780,41 @@ Scheduler issue slot unused
         ↓
 Reduced instruction throughput
 
-
-Solving the original memory-dependency problem could improve several profiler metrics simultaneously.
+Solving the original memory-dependency problem could improve several profiler metrics 
+simultaneously.
+          
 22.9 Estimated optimized duration
 Based on the Summary tab's estimated runtime improvement:
-Configuration	Measured duration	Estimated improvement	Hypothetical duration
-Cold cache	20.48 µs	2.67 µs	17.81 µs
-Warm cache	11.14 µs	1.71 µs	9.43 µs
+Configuration     Measured duration    Estimated improvement    Hypothetical duration
+Cold cache        20.48 µs             2.67 µs                  17.81 µs
+Warm cache        11.14 µs             1.71 µs                  9.43 µs
 
-These are profiler-generated optimization estimates, not measured outcomes or guaranteed targets.
+These are profiler-generated optimization estimates, not measured outcomes or guaranteed
+targets.
+          
 22.10 Which warnings should you prioritize?
-Warning	Study priority	Optimization relevance
-High DRAM throughput	Very high	Cold-cache limitation
-High L2 throughput	Very high	Warm-cache limitation
-Long Scoreboard	Very high	Dominant dependency stall
-Issue Slot Utilization	Very high	Consequence of limited ready warps
-MIO Throttle	High	Increasing warm-cache pressure
-Achieved Occupancy	Medium	Investigate, but do not blindly maximize
-Low Compute Utilization	Low for optimization	Expected for a data-movement kernel
-Zero FP32/FP64 throughput	Low	Expected behavior
-Zero Tensor Core throughput	Low	Expected behavior
-Blank cluster occupancy graph	Low	Not applicable to current launch
+Warning                      Study priority          Optimization relevance
+High DRAM throughput         Very high               Cold-cache limitation
+High L2 throughput           Very high               Warm-cache limitation
+Long Scoreboard              Very high               Dominant dependency stall
+Issue Slot Utilization       Very high               Consequence of limited ready warps
+MIO Throttle                 High                    Increasing warm-cache pressure
+Achieved Occupancy           Medium                  Investigate, but do not blindly maximize
+Low Compute Utilization      Low for optimization    Expected for a data-movement kernel
+Zero FP32/FP64 throughput    Low                     Expected behavior
+Zero Tensor Core throughput  Low                     Expected behavior
+Blank cluster occupancy graph	Low	             Not applicable to current launch
 
 
 23. Complete cold-cache versus warm-cache comparison
-The following consolidated table contains the principal results I recommend retaining in your project documentation.
+The following consolidated table summarizes the key results retained in the project
+documentation.
+          
 23.1 Performance and memory hierarchy
-Metric	Cold cache	Warm cache	Observation
-Kernel duration	20.48 µs	11.14 µs	45.61% reduction
-Elapsed cycles	46,802	25,316	45.91% reduction
-SM frequency	2.28 GHz	2.26 GHz	Approximately unchanged
+Metric              Cold cache     Warm cache     Observation
+Kernel duration     20.48 µs       11.14 µs       45.61% reduction
+Elapsed cycles      46,802         25,316         45.91% reduction
+SM frequency        2.28 GHz       2.26 GHz       Approximately unchanged
 Compute SOL	30.05%	55.69%	Higher instruction throughput
 Memory SOL	86.94%	84.64%	Both highly utilized
 L1/TEX SOL	33.40%	65.57%	Higher internal activity
